@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HDGraph · 焓湿图工作台</title>
+<meta name="description" content="在线焓湿图：湿空气参数计算、状态点确定与空气处理过程分析">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">H<span>D</span></span>
+      <span class="brand-text"><b>HDGraph</b><small>焓湿图工作台</small></span>
+    </div>
+
+    <div class="seg" id="kindSwitch" role="tablist" aria-label="坐标系">
+      <button type="button" class="on" data-kind="hd" role="tab">h–d 图</button>
+      <button type="button" data-kind="td" role="tab">t–d 图</button>
+    </div>
+
+    <label class="press" title="修改后全部状态与过程按新压力重算">
+      <span>大气压力</span>
+      <input id="pressure" type="number" step="0.01" min="60" max="110" value="101.325" aria-label="大气压力">
+      <em>kPa</em>
+    </label>
+
+    <div class="grow"></div>
+
+    <button id="btnPng" class="btn" type="button">导出图片</button>
+    <button id="btnDemo" class="btn ghost" type="button">载入示例</button>
+    <button id="btnClear" class="btn ghost" type="button">清空</button>
+  </header>
+
+  <main class="layout">
+
+    <aside class="side left">
+      <div class="side-head">
+        <h2>状态点</h2>
+        <button id="addPoint" class="mini" type="button" title="在当前视图中心新建状态点">＋</button>
+      </div>
+      <ul id="pointList" class="list" aria-label="状态点列表"></ul>
+
+      <div class="side-head">
+        <h2>空气处理过程</h2>
+        <button id="addProcess" class="mini" type="button" title="新建空气处理过程">＋</button>
+      </div>
+      <ul id="processList" class="list" aria-label="过程列表"></ul>
+    </aside>
+
+    <section class="stage" id="stage">
+      <div class="legend">
+        <span><i class="ln iso"></i>等温线</span>
+        <span><i class="ln rh"></i>等相对湿度线</span>
+        <span><i class="ln sat"></i>饱和线 φ=100%</span>
+        <span><i class="ln ent"></i>等焓线</span>
+        <span><i class="dot"></i>状态点</span>
+        <span class="note">饱和线外侧为过饱和区，空气不能稳定存在</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas"></canvas>
+      </div>
+      <div class="stage-hint">单击空白处添加状态点 · 拖动圆点移动 · 滚轮缩放 · 双击复位</div>
+    </section>
+
+    <aside class="side right">
+      <div id="inspector" class="inspector"></div>
+    </aside>
+
+  </main>
+
+  <footer class="statusbar">
+    <span id="cursorInfo" class="cursor-info">移动鼠标到图表上读取参数</span>
+    <span class="grow"></span>
+    <span id="statusMsg" class="status-msg"></span>
+  </footer>
+
+</div>
+
+<script src="js/psychro.js"></script>
+<script src="js/process.js"></script>
+<script src="js/chart.js"></script>
+<script src="js/app.js"></script>
+
+<script>
+/* 资源自检：若 css/js 没有和本页面待在一起，给出可操作的提示，而不是一页白底黑字 */
+(function () {
+  function panel(html) {
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;' +
+      'background:#fff;color:#1f2937;padding:64px 24px;text-align:center;' +
+      'font:15px/1.9 "Microsoft YaHei","Segoe UI",system-ui,sans-serif;';
+    d.innerHTML = html;
+    document.body.appendChild(d);
+  }
+  window.addEventListener('load', function () {
+    var noCss = !document.styleSheets.length;
+    var noJs = !(window.Psychro && window.Processes && window.Chart);
+    if (!noCss && !noJs) return;
+    panel(
+      '<div style="font-size:20px;font-weight:700;margin-bottom:14px">页面资源没有加载进来</div>' +
+      '<div style="color:#475569;max-width:640px;margin:0 auto">' +
+      '现在只打开了 <b>index.html</b> 这一个文件，同目录下的 <b>css/</b> 与 <b>js/</b> 文件夹没有一起加载。<br>' +
+      '常见原因是没有解压，直接在压缩包里双击了网页文件。' +
+      '</div>' +
+      '<div style="margin:26px auto 0;max-width:640px;text-align:left;background:#f5f8fd;' +
+      'border:1px solid #dbe3ee;border-radius:10px;padding:16px 20px;color:#334155">' +
+      '<b>解决办法（任选其一）</b><br>' +
+      '1. 右键压缩包 →「全部解压缩」，再双击解压后文件夹里的 index.html；<br>' +
+      '2. 或者直接打开包里的 <b>standalone.html</b>（单文件版，解压与否都能用）。' +
+      '</div>');
+  });
+})();
+</script>
+</body>
+</html>

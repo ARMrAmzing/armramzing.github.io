@@ -1,0 +1,3047 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HDGraph · 焓湿图工作台</title>
+<meta name="description" content="在线焓湿图：湿空气参数计算、状态点确定与空气处理过程分析">
+<style>
+/* ==========================================================================
+   HDGraph · 焓湿图工作台 — 样式
+   ========================================================================== */
+
+:root {
+  --bg: #eef2f7;
+  --panel: #ffffff;
+  --panel-alt: #f7f9fc;
+  --ink: #1f2937;
+  --ink-2: #475569;
+  --muted: #7b8794;
+  --line: #dbe3ee;
+  --line-soft: #e8eef6;
+  --accent: #2f5597;
+  --accent-2: #3b6fd4;
+  --accent-soft: #eaf1fd;
+  --danger: #d94a3d;
+  --ok: #0f9f6e;
+  --warn: #c47f17;
+  --radius: 10px;
+  --shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 8px 24px rgba(15, 23, 42, .05);
+  --font: "Segoe UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font);
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-height: 560px;
+}
+
+/* ------------------------------------------------------------- 顶栏 */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 58px;
+  padding: 0 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+  z-index: 5;
+}
+
+.brand { display: flex; align-items: center; gap: 10px; }
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: 34px; height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #2f5597, #3b78d4);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: .5px;
+  box-shadow: 0 2px 6px rgba(47, 85, 151, .3);
+}
+.logo span { opacity: .75; }
+
+.brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+.brand-text b { font-size: 14px; letter-spacing: .3px; }
+.brand-text small { color: var(--muted); font-size: 11px; }
+
+.seg {
+  display: flex;
+  padding: 3px;
+  background: var(--panel-alt);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.seg button {
+  border: 0;
+  background: transparent;
+  padding: 5px 14px;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.seg button:hover { color: var(--accent); }
+.seg button.on {
+  background: #fff;
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .1);
+}
+
+.press {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.press input {
+  width: 82px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--ink);
+  text-align: right;
+  background: #fff;
+}
+.press input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent-2); }
+.press em { font-style: normal; }
+
+.btn {
+  padding: 7px 13px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: filter .15s, background .15s;
+}
+.btn:hover { filter: brightness(1.06); }
+.btn.ghost {
+  background: #fff;
+  border-color: var(--line);
+  color: var(--ink-2);
+}
+.btn.ghost:hover { border-color: #b9c6da; color: var(--accent); }
+.btn.primary { background: var(--accent-2); }
+.btn.block { width: 100%; }
+
+.grow { flex: 1; }
+
+/* ------------------------------------------------------------- 布局 */
+
+.layout {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  gap: 0;
+}
+
+.side {
+  width: 224px;
+  flex: none;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+  padding: 12px 10px 24px;
+}
+.side.right {
+  width: 330px;
+  border-right: 0;
+  border-left: 1px solid var(--line);
+  background: var(--panel-alt);
+  padding: 12px;
+}
+
+.side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 8px 4px 6px;
+}
+.side-head h2 {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.mini {
+  width: 22px; height: 22px;
+  display: grid; place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--accent);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.mini:hover { background: var(--accent-soft); border-color: #bdd2f2; }
+
+.list {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background .12s, border-color .12s;
+}
+.item:hover { background: var(--panel-alt); }
+.item.on { background: var(--accent-soft); border-color: #cfe0fa; }
+.item .dot {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  flex: none;
+  box-shadow: 0 0 0 3px rgba(47, 85, 151, .07);
+}
+.item .body { min-width: 0; flex: 1; }
+.item .name {
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.item .sub {
+  font-size: 10.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.item.derived .name::after {
+  content: "自动";
+  margin-left: 5px;
+  font-size: 9px;
+  font-weight: 500;
+  color: var(--accent-2);
+  background: var(--accent-soft);
+  border-radius: 3px;
+  padding: 1px 3px;
+  vertical-align: 1px;
+}
+.item.err { border-color: #f3c9c4; background: #fdf3f2; }
+
+/* ------------------------------------------------------------- 画布区 */
+
+.stage {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  position: relative;
+}
+
+.legend {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 7px 16px;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 11px;
+  color: var(--muted);
+  flex: none;
+  flex-wrap: wrap;
+}
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend .note {
+  margin-left: auto;
+  color: #94a3b8;
+  font-size: 10.5px;
+}
+.legend .ln { display: inline-block; width: 16px; height: 0; border-top: 1.6px solid; }
+.legend .iso { border-color: #b8c5d6; }
+.legend .rh { border-color: #7a9dc6; }
+.legend .sat { border-color: #1f3a5f; border-top-width: 2.4px; }
+.legend .ent { border-color: #c3b2d6; border-top-style: dashed; }
+.legend .dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #e8563f;
+}
+
+.canvas-wrap { flex: 1; min-height: 0; padding: 6px 10px 0; }
+#canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+
+.stage-hint {
+  flex: none;
+  padding: 6px 16px 10px;
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ------------------------------------------------------------- 检查器 */
+
+.inspector { display: flex; flex-direction: column; gap: 10px; }
+
+.card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.card-head .chip {
+  width: 10px; height: 10px; border-radius: 50%; flex: none;
+}
+.card-head input.name {
+  flex: 1;
+  border: 1px solid transparent;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 3px 5px;
+  border-radius: 6px;
+  min-width: 0;
+}
+.card-head input.name:hover { border-color: var(--line); }
+.card-head input.name:focus { outline: none; border-color: var(--accent-2); background: #fff; }
+
+.icon-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+.icon-btn:hover { background: #fdecea; color: var(--danger); }
+
+.card-body { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+
+.section-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin: 0 0 8px;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+.pair-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 8px;
+  background: #fff;
+}
+.pair-row:focus-within { border-color: var(--accent-2); box-shadow: 0 0 0 3px rgba(59, 111, 212, .09); }
+.pair-row select {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 11.5px;
+  color: var(--ink-2);
+  width: 104px;
+  flex: none;
+  outline: none;
+  cursor: pointer;
+}
+.pair-row input {
+  border: 0;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: right;
+  outline: none;
+  background: transparent;
+}
+.pair-row .unit { font-size: 10.5px; color: var(--muted); white-space: nowrap; flex: none; }
+
+.hint-line {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.error-line {
+  font-size: 11.5px;
+  color: var(--danger);
+  background: #fdf2f0;
+  border: 1px solid #f5d3ce;
+  border-radius: 7px;
+  padding: 6px 8px;
+  line-height: 1.5;
+}
+.error-line:empty { display: none; }
+
+table.params {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+table.params th,
+table.params td {
+  padding: 4px 2px;
+  border-bottom: 1px solid var(--line-soft);
+  text-align: right;
+}
+table.params th:first-child,
+table.params td:first-child {
+  text-align: left;
+  color: var(--muted);
+  font-weight: 400;
+}
+table.params td { font-variant-numeric: tabular-nums; font-weight: 600; }
+table.params td .u { font-weight: 400; color: var(--muted); font-size: 10.5px; margin-left: 2px; }
+table.params tr:last-child td { border-bottom: 0; }
+
+.tag {
+  display: inline-block;
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.tag.warn { background: #fdf3e2; color: var(--warn); }
+.tag.danger { background: #fdecea; color: var(--danger); }
+
+.field {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.field label { font-size: 12px; color: var(--ink-2); }
+.field .ctl {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 3px 8px;
+  background: #fff;
+}
+.field input, .field select {
+  border: 0;
+  outline: none;
+  font: inherit;
+  font-size: 12.5px;
+  text-align: right;
+  width: 84px;
+  background: transparent;
+  color: var(--ink);
+}
+.field select { width: 132px; text-align: left; }
+.field .unit { font-size: 10.5px; color: var(--muted); }
+
+.results {
+  border-top: 1px dashed var(--line);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.result-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.result-row span:first-child { color: var(--muted); }
+.result-row b { font-variant-numeric: tabular-nums; }
+.result-row b .u { font-weight: 400; color: var(--muted); font-size: 10.5px; margin-left: 2px; }
+.result-row .delta { font-size: 10.5px; margin-left: 5px; font-weight: 500; }
+.result-row .delta.up { color: #cf4b3a; }
+.result-row .delta.down { color: #2563a8; }
+
+.badge {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.empty {
+  padding: 18px 14px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.empty b { color: var(--ink-2); display: block; margin-bottom: 4px; }
+
+/* ------------------------------------------------------------- 状态栏 */
+
+.statusbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 30px;
+  padding: 0 16px;
+  background: #fff;
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.cursor-info b { color: var(--ink); font-weight: 600; }
+.status-msg.warn { color: var(--warn); }
+.status-msg.err { color: var(--danger); }
+
+/* ------------------------------------------------------------- 响应式 */
+
+@media (max-width: 1180px) {
+  .side { width: 196px; }
+  .side.right { width: 300px; }
+}
+
+@media (max-width: 960px) {
+  .app { height: auto; min-height: 100vh; }
+  .layout { flex-direction: column; }
+  .side {
+    width: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    max-height: 220px;
+  }
+  .side.right {
+    width: auto;
+    border-left: 0;
+    max-height: none;
+  }
+  .stage { height: 62vh; min-height: 420px; }
+  .topbar { flex-wrap: wrap; height: auto; padding: 8px 12px; gap: 10px; }
+  .press { order: 4; }
+}
+
+@media print {
+  .side, .topbar, .statusbar, .legend, .stage-hint { display: none; }
+  .stage { height: 100vh; }
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">H<span>D</span></span>
+      <span class="brand-text"><b>HDGraph</b><small>焓湿图工作台</small></span>
+    </div>
+
+    <div class="seg" id="kindSwitch" role="tablist" aria-label="坐标系">
+      <button type="button" class="on" data-kind="hd" role="tab">h–d 图</button>
+      <button type="button" data-kind="td" role="tab">t–d 图</button>
+    </div>
+
+    <label class="press" title="修改后全部状态与过程按新压力重算">
+      <span>大气压力</span>
+      <input id="pressure" type="number" step="0.01" min="60" max="110" value="101.325" aria-label="大气压力">
+      <em>kPa</em>
+    </label>
+
+    <div class="grow"></div>
+
+    <button id="btnPng" class="btn" type="button">导出图片</button>
+    <button id="btnDemo" class="btn ghost" type="button">载入示例</button>
+    <button id="btnClear" class="btn ghost" type="button">清空</button>
+  </header>
+
+  <main class="layout">
+
+    <aside class="side left">
+      <div class="side-head">
+        <h2>状态点</h2>
+        <button id="addPoint" class="mini" type="button" title="在当前视图中心新建状态点">＋</button>
+      </div>
+      <ul id="pointList" class="list" aria-label="状态点列表"></ul>
+
+      <div class="side-head">
+        <h2>空气处理过程</h2>
+        <button id="addProcess" class="mini" type="button" title="新建空气处理过程">＋</button>
+      </div>
+      <ul id="processList" class="list" aria-label="过程列表"></ul>
+    </aside>
+
+    <section class="stage" id="stage">
+      <div class="legend">
+        <span><i class="ln iso"></i>等温线</span>
+        <span><i class="ln rh"></i>等相对湿度线</span>
+        <span><i class="ln sat"></i>饱和线 φ=100%</span>
+        <span><i class="ln ent"></i>等焓线</span>
+        <span><i class="dot"></i>状态点</span>
+        <span class="note">饱和线外侧为过饱和区，空气不能稳定存在</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas"></canvas>
+      </div>
+      <div class="stage-hint">单击空白处添加状态点 · 拖动圆点移动 · 滚轮缩放 · 双击复位</div>
+    </section>
+
+    <aside class="side right">
+      <div id="inspector" class="inspector"></div>
+    </aside>
+
+  </main>
+
+  <footer class="statusbar">
+    <span id="cursorInfo" class="cursor-info">移动鼠标到图表上读取参数</span>
+    <span class="grow"></span>
+    <span id="statusMsg" class="status-msg"></span>
+  </footer>
+
+</div>
+
+<script>
+/* ==== psychro.js ==== */
+/*!
+ * psychro.js — 湿空气状态参数计算内核
+ * ---------------------------------------------------------------
+ * 公式依据：ASHRAE Handbook—Fundamentals (2017), Chapter 1 Psychrometrics
+ * 纯函数、零依赖，可在浏览器（window.Psychro）与 Node（require）中运行。
+ *
+ * 单位约定（内部一律使用 SI 基准值）：
+ *   t   干球温度        ℃
+ *   twb 湿球温度        ℃
+ *   tdp 露点温度        ℃
+ *   rh  相对湿度        %
+ *   d   含湿量          kg/kg(干空气)   ← 注意：内部用 kg/kg，显示时 ×1000 得 g/kg
+ *   h   比焓            kJ/kg(干空气)
+ *   v   比容            m³/kg(干空气)
+ *   pv  水蒸气分压力    kPa
+ *   p   大气压力        kPa
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Psychro = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var CP_A = 1.006;        // 干空气定压比热 kJ/(kg·K)
+  var CP_V = 1.86;         // 水蒸气定压比热 kJ/(kg·K)
+  var R0 = 2501.0;         // 0 ℃ 汽化潜热 kJ/kg
+  var R_A = 287.042;       // 干空气气体常数 J/(kg·K)
+  var EPS = 0.621945;      // 水蒸气与干空气摩尔质量比
+  var KELVIN = 273.15;
+  var P_STD = 101.325;     // 标准大气压 kPa
+
+  var LIMITS = {
+    t: [-40, 60],
+    d: [0, 60],            // g/kg
+    p: [60, 110],
+    rh: [0.01, 100]
+  };
+
+  /* ------------------------------------------------------------ 基础数学 */
+
+  function clamp(x, lo, hi) { return x < lo ? lo : (x > hi ? hi : x); }
+  function round(x, n) {
+    var k = Math.pow(10, n == null ? 2 : n);
+    return Math.round(x * k) / k;
+  }
+  function isNum(x) { return typeof x === 'number' && isFinite(x); }
+
+  /** 二分法求根：f 在 [lo,hi] 上变号 */
+  function bisect(f, lo, hi, tol, maxIter) {
+    tol = tol || 1e-6;
+    maxIter = maxIter || 200;
+    var flo = f(lo), fhi = f(hi);
+    if (!isFinite(flo) || !isFinite(fhi)) return NaN;
+    if (flo === 0) return lo;
+    if (fhi === 0) return hi;
+    if (flo * fhi > 0) return NaN;
+    for (var i = 0; i < maxIter; i++) {
+      var mid = (lo + hi) / 2;
+      var fm = f(mid);
+      if (!isFinite(fm)) return NaN;
+      if (Math.abs(fm) < tol || (hi - lo) < tol) return mid;
+      if (flo * fm <= 0) { hi = mid; fhi = fm; } else { lo = mid; flo = fm; }
+    }
+    return (lo + hi) / 2;
+  }
+
+  /**
+   * 扫描求根：先等距采样找变号区间，再二分。
+   * 相比直接二分，能容忍区间内出现 NaN（如该温度下目标比容不可达）。
+   */
+  function scanRoot(f, lo, hi, n, tol) {
+    n = n || 100;
+    var prevT = null, prevF = null;
+    for (var i = 0; i <= n; i++) {
+      var t = lo + (hi - lo) * i / n;
+      var v = f(t);
+      if (!isFinite(v)) { continue; }
+      if (v === 0) return t;
+      if (prevF !== null && prevF * v < 0) {
+        return bisect(f, prevT, t, tol || 1e-6);
+      }
+      prevT = t;
+      prevF = v;
+    }
+    return NaN;
+  }
+
+  /* ------------------------------------------------------------ 物性计算 */
+
+  /**
+   * 饱和水蒸气分压力 pws(t)，单位 kPa。
+   * Hyland–Wexler 公式：t<0 用冰面式，t>=0 用水面式。
+   */
+  function pws(t) {
+    var T = t + KELVIN, ln;
+    if (T <= 0) return NaN;
+    if (t < 0) {
+      ln = -5.6745359e3 / T + 6.3925247
+         - 9.677843e-3 * T + 6.2215701e-7 * T * T
+         + 2.0747825e-9 * T * T * T - 9.484024e-13 * Math.pow(T, 4)
+         + 4.1635019 * Math.log(T);
+    } else {
+      ln = -5.8002206e3 / T + 1.3914993
+         - 4.8640239e-2 * T + 4.1764768e-5 * T * T
+         - 1.4452093e-8 * T * T * T
+         + 6.5459673 * Math.log(T);
+    }
+    return Math.exp(ln) / 1000;
+  }
+
+  /** 由含湿量（kg/kg）求水蒸气分压力 kPa */
+  function pvFromD(d, p) {
+    p = p || P_STD;
+    return p * d / (EPS + d);
+  }
+
+  /** 由水蒸气分压力求含湿量 kg/kg */
+  function dFromPv(pv, p) {
+    p = p || P_STD;
+    if (!(p - pv > 1e-9)) return NaN;
+    return EPS * pv / (p - pv);
+  }
+
+  /** 由干球温度与相对湿度求含湿量 kg/kg */
+  function dFromRh(t, rh, p) {
+    return dFromPv((rh / 100) * pws(t), p);
+  }
+
+  /** 由干球温度与含湿量求相对湿度 % */
+  function rhFromD(t, d, p) {
+    var s = pws(t);
+    if (!(s > 0)) return NaN;
+    return 100 * pvFromD(d, p) / s;
+  }
+
+  /** 比焓 kJ/kg */
+  function enthalpy(t, d) {
+    return CP_A * t + d * (R0 + CP_V * t);
+  }
+
+  /** 比容 m³/kg(干空气) */
+  function volume(t, d, p) {
+    p = p || P_STD;
+    var pa = (p - pvFromD(d, p)) * 1000;
+    if (!(pa > 0)) return NaN;
+    return R_A * (t + KELVIN) * (1 + 1.607858 * d) / pa;
+  }
+
+  /** 饱和含湿量 kg/kg */
+  function dSat(t, p) { return dFromRh(t, 100, p); }
+
+  /** 露点温度 ℃：由含湿量反解饱和压力式 */
+  function dewPoint(d, p) {
+    p = p || P_STD;
+    var pv = pvFromD(d, p);
+    return bisect(function (t) { return pws(t) - pv; }, -90, 100, 1e-7);
+  }
+
+  /** 湿球方程右端：给定 t 与 twb，返回含湿量 kg/kg（ASHRAE 式 35） */
+  function wetBulbD(t, twb, p) {
+    var ws = dSat(twb, p);
+    var den = R0 + CP_V * t - 4.186 * twb;
+    if (!(Math.abs(den) > 1e-9)) return NaN;
+    return ((R0 - 2.326 * twb) * ws - CP_A * (t - twb)) / den;
+  }
+
+  /** 湿球温度 ℃：由 (t, d) 迭代求解 */
+  function wetBulb(t, d, p) {
+    p = p || P_STD;
+    var lo = dewPoint(d, p), hi = t;
+    if (!isFinite(lo)) return NaN;
+    var r = bisect(function (twb) { return wetBulbD(t, twb, p) - d; }, lo, hi, 1e-11);
+    return isFinite(r) ? r : lo;
+  }
+
+  /** 饱和状态参数 */
+  function saturation(t, p) {
+    p = p || P_STD;
+    var d = dSat(t, p);
+    return {
+      t: t, d: d, pws: pws(t), pv: p, h: enthalpy(t, d),
+      v: volume(t, d, p), rh: 100, tdp: t, twb: t
+    };
+  }
+
+  /* ------------------------------------------------------------ 状态对象 */
+
+  /** 由 (t, d) 生成完整状态对象 */
+  function makeState(t, d, p) {
+    p = p || P_STD;
+    var twb = wetBulb(t, d, p);
+    return {
+      t: t,
+      d: d,
+      h: enthalpy(t, d),
+      v: volume(t, d, p),
+      rh: rhFromD(t, d, p),
+      tdp: dewPoint(d, p),
+      twb: isFinite(twb) ? twb : NaN,
+      pv: pvFromD(d, p),
+      pws: pws(t),
+      ds: dSat(t, p),
+      p: p
+    };
+  }
+
+  /* ------------------------------------------------------------ 参数表 */
+
+  var PARAMS = [
+    { key: 't',   name: '干球温度',     symbol: 't',    unit: '℃',       digits: 2, kind: 'temp' },
+    { key: 'twb', name: '湿球温度',     symbol: 't_wb', unit: '℃',       digits: 2, kind: 'temp' },
+    { key: 'tdp', name: '露点温度',     symbol: 't_dp', unit: '℃',       digits: 2, kind: 'temp' },
+    { key: 'rh',  name: '相对湿度',     symbol: 'φ',    unit: '%',       digits: 1, kind: 'rh'   },
+    { key: 'd',   name: '含湿量',       symbol: 'd',    unit: 'g/kg',    digits: 2, kind: 'd'    },
+    { key: 'h',   name: '比焓',         symbol: 'h',    unit: 'kJ/kg',   digits: 2, kind: 'h'    },
+    { key: 'v',   name: '比容',         symbol: 'v',    unit: 'm³/kg',   digits: 4, kind: 'v'    },
+    { key: 'pv',  name: '水蒸气分压力', symbol: 'p_v',  unit: 'Pa',      digits: 0, kind: 'pv'   }
+  ];
+
+  var PARAM_MAP = {};
+  PARAMS.forEach(function (p) { PARAM_MAP[p.key] = p; });
+
+  /** 读取状态中某参数的「用户可见」值（d 与 pv 做单位换算） */
+  function paramValue(key, s) {
+    switch (key) {
+      case 'd': return s.d * 1000;        // g/kg
+      case 'pv': return s.pv * 1000;      // Pa
+      case 'rh': return s.rh;
+      default: return s[key];
+    }
+  }
+
+  /** 把用户输入值换算为内部单位 */
+  function paramFromInput(key, value) {
+    switch (key) {
+      case 'd': return value / 1000;      // g/kg → kg/kg
+      case 'pv': return value / 1000;     // Pa → kPa
+      default: return value;
+    }
+  }
+
+  /* ------------------------------------------------------------ 求解器 */
+
+  /**
+   * 已知某参数值时，解出含湿量 d（kg/kg）作为干球温度 t 的函数。
+   * 用于「两参数定一点」的统一求解：若其中一个是 t，直接得到 d；
+   * 否则对 t 做二分，令两条 d(t) 曲线相交。
+   */
+  function dFromParam(key, value, t, p) {
+    switch (key) {
+      case 'rh':
+        return dFromRh(t, value, p);
+      case 'twb':
+        return wetBulbD(t, value, p);
+      case 'tdp':
+        return dSat(value, p);
+      case 'd':
+        return value;
+      case 'h':
+        return (value - CP_A * t) / (R0 + CP_V * t);
+      case 'pv':
+        return dFromPv(value, p);
+      case 'v': {
+        // 比容随含湿量单调递增：在 [0, d_sat] 上二分
+        var dsMax = dSat(t, p);
+        var f = function (dd) { return volume(t, dd, p) - value; };
+        if (!(f(0) <= 0 && f(dsMax) >= 0)) return NaN;
+        return bisect(f, 0, dsMax, 1e-9);
+      }
+      case 't':
+        return NaN;
+      default:
+        return NaN;
+    }
+  }
+
+  /**
+   * 由任意两个独立参数确定状态。
+   * @param {Object} spec 形如 {t: 26, rh: 55}，值为「用户单位」
+   * @param {number} [p] 大气压力 kPa
+   * @returns {{ok:boolean, state?:Object, error?:string, warning?:string}}
+   */
+  function stateFrom(spec, p) {
+    p = p || P_STD;
+    var keys = Object.keys(spec).filter(function (k) {
+      return PARAM_MAP[k] && isNum(spec[k]);
+    });
+    if (keys.length !== 2) {
+      return { ok: false, error: '请提供两个已知参数（当前 ' + keys.length + ' 个）' };
+    }
+    var a = keys[0], b = keys[1];
+    var va = paramFromInput(a, spec[a]);
+    var vb = paramFromInput(b, spec[b]);
+    var t, d;
+
+    if (a === 't' || b === 't') {
+      t = (a === 't') ? va : vb;
+      var other = (a === 't') ? b : a;
+      var ov = (a === 't') ? vb : va;
+      d = dFromParam(other, ov, t, p);
+    } else {
+      var f1 = function (tt) { return dFromParam(a, va, tt, p); };
+      var f2 = function (tt) { return dFromParam(b, vb, tt, p); };
+      var F = function (tt) { return f1(tt) - f2(tt); };
+      t = scanRoot(F, LIMITS.t[0], LIMITS.t[1], 120, 1e-10);
+      if (!isFinite(t)) {
+        return { ok: false, error: '该参数组合无解，请检查数值（部分组合如「含湿量与分压力」互相不独立）' };
+      }
+      d = f1(t);
+    }
+
+    if (!isNum(t) || !isNum(d)) {
+      return { ok: false, error: '该参数组合无解，请检查数值' };
+    }
+    t = clamp(t, LIMITS.t[0], LIMITS.t[1]);
+    var ds = dSat(t, p);
+    var warning = null;
+    if (d > ds * 1.0005) {
+      return {
+        ok: false,
+        error: '该状态已过饱和（相对湿度 ' + round(100 * pvFromD(d, p) / pws(t), 0) +
+               '%），将析出凝结水'
+      };
+    }
+    if (d < 0) return { ok: false, error: '含湿量不能为负' };
+    if (d > ds) d = ds;
+    if (t < LIMITS.t[0] || t > LIMITS.t[1]) {
+      warning = '温度超出常用计算范围（−40～60 ℃）';
+    }
+    var st = makeState(t, d, p);
+    return { ok: true, state: st, warning: warning };
+  }
+
+  /** 由 (t,d) 直接构造，超出饱和线时吸附到饱和线 */
+  function stateAt(t, d, p) {
+    p = p || P_STD;
+    t = clamp(t, LIMITS.t[0], LIMITS.t[1]);
+    var ds = dSat(t, p);
+    var snapped = false;
+    if (d > ds) { d = ds; snapped = true; }
+    if (d < 0) { d = 0; snapped = true; }
+    return { state: makeState(t, d, p), snapped: snapped };
+  }
+
+  /** 校验状态是否合法，返回提示文字或 null */
+  function validate(s) {
+    if (!s) return '状态为空';
+    if (!isNum(s.t) || s.t < LIMITS.t[0] || s.t > LIMITS.t[1]) return '干球温度超出 −40～60 ℃';
+    if (!isNum(s.d) || s.d < 0) return '含湿量不能为负';
+    if (s.rh > 100.01) return '状态过饱和';
+    return null;
+  }
+
+  /** 两状态混合（按质量加权） */
+  function mix(s1, s2, ratio) {   // ratio：状态 1 的质量占比 0~1
+    var t = s1.t * ratio + s2.t * (1 - ratio);
+    var d = s1.d * ratio + s2.d * (1 - ratio);
+    return makeState(t, d, s1.p);
+  }
+
+  /** 沿等焓线求满足目标相对湿度的状态（用于等焓加湿） */
+  function stateFromEnthalpyRh(h, rh, p, tLo, tHi) {
+    p = p || P_STD;
+    var f = function (t) {
+      return enthalpy(t, dFromRh(t, rh, p)) - h;
+    };
+    var r = bisect(f, tLo == null ? -40 : tLo, tHi == null ? 60 : tHi, 1e-7);
+    if (!isFinite(r)) return null;
+    return makeState(r, dFromRh(r, rh, p), p);
+  }
+
+  return {
+    CP_A: CP_A, CP_V: CP_V, R0: R0, R_A: R_A, EPS: EPS,
+    P_STD: P_STD, LIMITS: LIMITS,
+    PARAMS: PARAMS, PARAM_MAP: PARAM_MAP,
+    pws: pws,
+    pvFromD: pvFromD, dFromPv: dFromPv,
+    dFromRh: dFromRh, rhFromD: rhFromD,
+    enthalpy: enthalpy, volume: volume,
+    dSat: dSat, dewPoint: dewPoint, wetBulb: wetBulb, wetBulbD: wetBulbD,
+    saturation: saturation,
+    makeState: makeState, stateAt: stateAt,
+    paramValue: paramValue, paramFromInput: paramFromInput,
+    stateFrom: stateFrom, validate: validate,
+    mix: mix, stateFromEnthalpyRh: stateFromEnthalpyRh,
+    clamp: clamp, round: round
+  };
+});
+
+</script>
+<script>
+/* ==== process.js ==== */
+/*!
+ * process.js — 空气处理过程模型
+ * ---------------------------------------------------------------
+ * 每个过程接收起点状态与一组参数，输出终点状态、过程线、以及工程结果
+ * （冷热量、加湿量、凝结水量、热湿比等）。
+ *
+ * 过程类型：
+ *   heating        等湿加热
+ *   cooling        等湿冷却
+ *   coolDehumid    冷却除湿（表冷器，含机器露点与旁通系数）
+ *   steam          等温加湿（干蒸汽）
+ *   adiabatic      等焓加湿（喷循环水/湿膜）
+ *   mix            混合（两股空气按质量比）
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./psychro.js'));
+  else root.Processes = factory(root.Psychro);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (P) {
+  'use strict';
+
+  function r(x, n) { return P.round(x, n); }
+
+  function massFlow(airflow, v) {           // m³/h, m³/kg → kg/s
+    if (!isFinite(airflow) || airflow <= 0 || !isFinite(v) || v <= 0) return NaN;
+    return airflow / v / 3600;
+  }
+
+  /** 通用结果表构造 */
+  function metrics(from, to, opts) {
+    opts = opts || {};
+    var dh = to.h - from.h;
+    var dd = (to.d - from.d) * 1000;                 // g/kg
+    var m = opts.mass;                                // kg/s
+    var rows = [
+      { label: '干球温度', value: r(to.t, 2), unit: '℃', delta: r(to.t - from.t, 2) },
+      { label: '含湿量', value: r(to.d * 1000, 2), unit: 'g/kg', delta: r(dd, 2) },
+      { label: '相对湿度', value: r(to.rh, 1), unit: '%' },
+      { label: '比焓', value: r(to.h, 2), unit: 'kJ/kg', delta: r(dh, 2) }
+    ];
+    if (isFinite(m)) {
+      rows.push({ label: '热湿比 ε', value: Math.abs(dd) < 1e-9 ? '∞' : r(dh / (dd / 1000), 0), unit: 'kJ/kg' });
+    }
+    return rows;
+  }
+
+  /* ------------------------------------------------------------ 各过程 */
+
+  var TYPES = {};
+
+  TYPES.heating = {
+    name: '等湿加热',
+    targetName: '加热后',
+    short: '加热',
+    color: '#e8563f',
+    desc: '含湿量不变，比焓与温度升高，相对湿度下降',
+    fields: [
+      { key: 't2', label: '出风温度', unit: '℃', digits: 1 },
+      { key: 'airflow', label: '风量', unit: 'm³/h', digits: 0 }
+    ],
+    defaults: function (from) { return { t2: r(from.t + 10, 1), airflow: 1000 }; },
+    compute: function (from, p, pressure) {
+      var t2 = p.t2;
+      if (!(t2 > from.t)) return { ok: false, error: '加热终温应高于起点温度' };
+      var ds = P.dSat(t2, pressure);
+      if (from.d > ds * 1.0005) return { ok: false, error: '该状态不可能由等湿加热达到（已过饱和）' };
+      var to = P.makeState(t2, from.d, pressure);
+      var m = massFlow(p.airflow, from.v);
+      var q = m * (to.h - from.h);
+      var rows = metrics(from, to, { mass: m });
+      if (isFinite(q)) rows.push({ label: '加热量 Q', value: r(q, 2), unit: 'kW' });
+      return {
+        ok: true, to: to,
+        path: [{ t: from.t, d: from.d }, { t: to.t, d: to.d }],
+        metrics: rows,
+        badge: isFinite(q) ? r(q, 2) + ' kW' : null
+      };
+    }
+  };
+
+  TYPES.cooling = {
+    name: '等湿冷却',
+    targetName: '冷却后',
+    short: '冷却',
+    color: '#2f7fd4',
+    desc: '含湿量不变，温度与比焓降低，相对湿度升高',
+    fields: [
+      { key: 't2', label: '出风温度', unit: '℃', digits: 1 },
+      { key: 'airflow', label: '风量', unit: 'm³/h', digits: 0 }
+    ],
+    defaults: function (from) { return { t2: r(Math.max(from.t - 8, P.dewPoint(from.d, from.p) + 0.2), 1), airflow: 1000 }; },
+    compute: function (from, p, pressure) {
+      var t2 = p.t2;
+      if (!(t2 < from.t)) return { ok: false, error: '冷却终温应低于起点温度' };
+      if (t2 < from.tdp - 0.01) {
+        return { ok: false, error: '终温已低于露点 ' + r(from.tdp, 1) + ' ℃，将开始结露，请改用「冷却除湿」' };
+      }
+      var to = P.makeState(t2, from.d, pressure);
+      var m = massFlow(p.airflow, from.v);
+      var q = m * (from.h - to.h);
+      var rows = metrics(from, to, { mass: m });
+      if (isFinite(q)) rows.push({ label: '冷量 Q', value: r(q, 2), unit: 'kW' });
+      return {
+        ok: true, to: to,
+        path: [{ t: from.t, d: from.d }, { t: to.t, d: to.d }],
+        metrics: rows,
+        badge: isFinite(q) ? r(q, 2) + ' kW' : null
+      };
+    }
+  };
+
+  TYPES.coolDehumid = {
+    name: '冷却除湿',
+    targetName: '送风',
+    short: '冷却除湿',
+    color: '#1e6fd9',
+    desc: '表冷器降温到露点以下，水蒸气凝结析出，过程线指向机器露点',
+    fields: [
+      { key: 't2', label: '出风温度', unit: '℃', digits: 1 },
+      { key: 'bf', label: '旁通系数 BF', unit: '', digits: 2 },
+      { key: 'airflow', label: '风量', unit: 'm³/h', digits: 0 }
+    ],
+    defaults: function (from) { return { t2: r(from.t - 12, 1), bf: 0.15, airflow: 1000 }; },
+    compute: function (from, p, pressure) {
+      var bf = P.clamp(p.bf == null ? 0.15 : p.bf, 0, 0.95);
+      var t2 = p.t2;
+      if (!(t2 < from.t)) return { ok: false, error: '出风温度应低于进风温度' };
+      if (bf >= 1) return { ok: false, error: '旁通系数必须小于 1' };
+      if (t2 < from.tdp && bf === 0) {
+        // 出风即为机器露点
+      }
+      // 由 t2 = bf*t1 + (1-bf)*t_adp 反解机器露点温度
+      var tAdp = (t2 - bf * from.t) / (1 - bf);
+      if (!(tAdp < from.t) || tAdp < -40 || tAdp > 60) {
+        return { ok: false, error: '按该出风温度与旁通系数反算的机器露点不合理，请调整参数' };
+      }
+      var adp = P.saturation(tAdp, pressure);
+      var to = P.mix(from, adp, bf);   // 旁通部分 + 饱和部分
+      var m = massFlow(p.airflow, from.v);
+      var qTotal = m * (from.h - to.h);
+      var qSensible = m * P.CP_A * (from.t - to.t);
+      var qLatent = qTotal - qSensible;
+      var cond = m * (from.d - to.d) * 3600;
+      var shr = qTotal !== 0 ? qSensible / qTotal : NaN;
+      var rows = metrics(from, to, { mass: m, water: true, waterLabel: '凝结水量' });
+      if (isFinite(qTotal)) {
+        rows.push({ label: '冷量 Q', value: r(qTotal, 2), unit: 'kW' });
+        rows.push({ label: '其中显热', value: r(qSensible, 2), unit: 'kW' });
+        rows.push({ label: '其中潜热', value: r(qLatent, 2), unit: 'kW' });
+        rows.push({ label: '显热比 SHR', value: r(shr, 2), unit: '' });
+        rows.push({ label: '凝结水量', value: r(cond, 2), unit: 'kg/h' });
+      }
+      rows.push({ label: '机器露点', value: r(adp.t, 1), unit: '℃' });
+      return {
+        ok: true, to: to,
+        path: [{ t: from.t, d: from.d }, { t: to.t, d: to.d }],
+        guide: [{ t: from.t, d: from.d }, { t: adp.t, d: adp.d }],
+        marker: { t: adp.t, d: adp.d, label: 'ADP' },
+        metrics: rows,
+        badge: isFinite(qTotal) ? r(qTotal, 1) + ' kW' : null
+      };
+    }
+  };
+
+  TYPES.steam = {
+    name: '等温加湿',
+    targetName: '加湿后',
+    short: '蒸汽加湿',
+    color: '#12a0a0',
+    desc: '干蒸汽加湿，温度近似不变，含湿量与比焓增加',
+    fields: [
+      { key: 'rh2', label: '目标相对湿度', unit: '%', digits: 0 },
+      { key: 'airflow', label: '风量', unit: 'm³/h', digits: 0 }
+    ],
+    defaults: function (from) { return { rh2: r(Math.min(from.rh + 15, 95), 0), airflow: 1000 }; },
+    compute: function (from, p, pressure) {
+      var rh2 = P.clamp(p.rh2, 1, 100);
+      if (rh2 <= from.rh) return { ok: false, error: '目标相对湿度应高于起点' };
+      var to = P.makeState(from.t, P.dFromRh(from.t, rh2, pressure), pressure);
+      var m = massFlow(p.airflow, from.v);
+      var w = m * (to.d - from.d) * 3600;
+      var rows = metrics(from, to, { mass: m, water: true });
+      if (isFinite(w)) rows.push({ label: '加湿量', value: r(w, 2), unit: 'kg/h' });
+      return {
+        ok: true, to: to,
+        path: [{ t: from.t, d: from.d }, { t: to.t, d: to.d }],
+        metrics: rows,
+        badge: isFinite(w) ? r(w, 2) + ' kg/h' : null
+      };
+    }
+  };
+
+  TYPES.adiabatic = {
+    name: '等焓加湿',
+    targetName: '加湿后',
+    short: '等焓加湿',
+    color: '#0f9f6e',
+    desc: '喷循环水/湿膜蒸发，焓基本不变，温度下降、含湿量升高',
+    fields: [
+      { key: 'eff', label: '加湿效率', unit: '%', digits: 0 },
+      { key: 'airflow', label: '风量', unit: 'm³/h', digits: 0 }
+    ],
+    defaults: function (from) { return { eff: 90, airflow: 1000 }; },
+    compute: function (from, p, pressure) {
+      var eff = P.clamp(p.eff, 1, 100) / 100;
+      var rh2 = from.rh + eff * (100 - from.rh);
+      if (rh2 > 100) rh2 = 100;
+      var to = P.stateFromEnthalpyRh(from.h, rh2, pressure);
+      if (!to) return { ok: false, error: '该效率下无解，请调整参数' };
+      var m = massFlow(p.airflow, from.v);
+      var w = m * (to.d - from.d) * 3600;
+      var rows = metrics(from, to, { mass: m, water: true });
+      if (isFinite(w)) rows.push({ label: '加湿量', value: r(w, 2), unit: 'kg/h' });
+      rows.push({ label: '加湿效率', value: r(eff * 100, 0), unit: '%' });
+      return {
+        ok: true, to: to,
+        path: [{ t: from.t, d: from.d }, { t: to.t, d: to.d }],
+        metrics: rows,
+        badge: isFinite(w) ? r(w, 2) + ' kg/h' : null
+      };
+    }
+  };
+
+  TYPES.mix = {
+    name: '混合',
+    targetName: '混合点',
+    short: '混合',
+    color: '#8b5cc4',
+    desc: '两股空气按质量比混合，混合点落在两点连线上',
+    fields: [
+      { key: 'ratio', label: '新风比', unit: '%', digits: 0 }
+    ],
+    defaults: function () { return { ratio: 30 }; },
+    compute: function (from, p, pressure, other) {
+      if (!other) return { ok: false, error: '请选择第二股空气' };
+      var x = P.clamp(p.ratio, 0, 100) / 100;
+      var to = P.mix(from, other, x);
+      var rows = metrics(from, to, {});
+      rows.push({ label: '新风比', value: r(x * 100, 0), unit: '%' });
+      rows.push({ label: '混合前干球', value: r(from.t, 1) + ' / ' + r(other.t, 1), unit: '℃' });
+      return {
+        ok: true, to: to,
+        path: [{ t: from.t, d: from.d }, { t: to.t, d: to.d }],
+        guide: [{ t: from.t, d: from.d }, { t: other.t, d: other.d }],
+        metrics: rows,
+        badge: r(x * 100, 0) + '%'
+      };
+    }
+  };
+
+  /** 过程类型清单（用于下拉框） */
+  function list() {
+    return Object.keys(TYPES).map(function (k) {
+      return { key: k, name: TYPES[k].name, color: TYPES[k].color };
+    });
+  }
+
+  return {
+    TYPES: TYPES,
+    list: list,
+    get: function (k) { return TYPES[k]; },
+    massFlow: massFlow
+  };
+});
+
+</script>
+<script>
+/* ==== chart.js ==== */
+/*!
+ * chart.js — 焓湿图绘制引擎
+ * ---------------------------------------------------------------
+ * 职责：
+ *   1. 把 (t, d) 状态点投影到画布像素（支持 h–d 与 t–d 两套坐标系）；
+ *   2. 生成与绘制无关的「场景」原语（line / poly / polygon / text / circle / rect），
+ *      便于单元测试与离线渲染；
+ *   3. 用 Canvas 2D 绘制场景；
+ *   4. 提供屏幕坐标 → 状态参数的反算，用于鼠标拾取。
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./psychro.js'));
+  else root.Chart = factory(root.Psychro);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (P) {
+  'use strict';
+
+  var THEME = {
+    bg: '#ffffff',
+    plotBg: '#ffffff',
+    border: '#c9d3e0',
+    grid: '#eef2f7',
+    gridStrong: '#dde5ef',
+    axis: '#94a3b8',
+    tick: '#64748b',
+    title: '#334155',
+    iso: '#b8c5d6',
+    rh: '#7a9dc6',
+    sat: '#1f3a5f',
+    enthalpy: '#c3b2d6',
+    pv: '#8b9bb4',
+    text: '#1f2937',
+    muted: '#7b8794',
+    cross: '#94a3b8'
+  };
+
+  var FONT = '"Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif';
+
+  /* ------------------------------------------------------------ 工具 */
+
+  function num(v, d) {
+    if (!isFinite(v)) return '—';
+    var s = Math.abs(v) >= 1000 ? v.toFixed(0) : v.toFixed(d == null ? 1 : d);
+    return s.replace(/\.0+$/, '');
+  }
+
+  /** 单段直线裁剪（Liang–Barsky），返回 [x0,y0,x1,y1] 或 null */
+  function clipSegment(x0, y0, x1, y1, r) {
+    var t0 = 0, t1 = 1, dx = x1 - x0, dy = y1 - y0;
+    var p = [-dx, dx, -dy, dy];
+    var q = [x0 - r.x, r.x + r.w - x0, y0 - r.y, r.y + r.h - y0];
+    for (var i = 0; i < 4; i++) {
+      if (p[i] === 0) {
+        if (q[i] < 0) return null;
+      } else {
+        var t = q[i] / p[i];
+        if (p[i] < 0) { if (t > t1) return null; if (t > t0) t0 = t; }
+        else { if (t < t0) return null; if (t < t1) t1 = t; }
+      }
+    }
+    return [x0 + t0 * dx, y0 + t0 * dy, x0 + t1 * dx, y0 + t1 * dy];
+  }
+
+  /** 把像素折线裁剪到矩形内，返回若干段折线 */
+  function clipPolyline(pts, rect) {
+    var out = [], cur = [];
+    for (var i = 0; i < pts.length - 1; i++) {
+      var seg = clipSegment(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], rect);
+      if (!seg) { if (cur.length > 1) out.push(cur); cur = []; continue; }
+      var a = [seg[0], seg[1]], b = [seg[2], seg[3]];
+      if (!cur.length) cur.push(a);
+      else {
+        var last = cur[cur.length - 1];
+        if (Math.abs(last[0] - a[0]) > 0.5 || Math.abs(last[1] - a[1]) > 0.5) {
+          if (cur.length > 1) out.push(cur);
+          cur = [a];
+        }
+      }
+      cur.push(b);
+      var isEnd = Math.abs(seg[2] - pts[i + 1][0]) < 0.01 && Math.abs(seg[3] - pts[i + 1][1]) < 0.01;
+      if (!isEnd) { if (cur.length > 1) out.push(cur); cur = []; }
+    }
+    if (cur.length > 1) out.push(cur);
+    return out;
+  }
+
+  function textWidth(text, size) {
+    var w = 0;
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charCodeAt(i);
+      w += (c > 127 ? 1.0 : 0.56) * size;
+    }
+    return w;
+  }
+
+  /* ------------------------------------------------------------ 视口与投影 */
+
+  function niceStep(range, target) {
+    var raw = range / (target || 8);
+    var mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
+    var norm = raw / mag;
+    var step = norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10;
+    return step * mag;
+  }
+
+  function collectStates(view) {
+    var list = [];
+    (view.points || []).forEach(function (p) { list.push(p); });
+    (view.processes || []).forEach(function (pr) {
+      (pr.path || []).forEach(function (s) { list.push(s); });
+      (pr.guide || []).forEach(function (s) { list.push(s); });
+    });
+    return list;
+  }
+
+  /** 计算坐标域（含自适应扩展） */
+  function computeDomain(view) {
+    var states = collectStates(view);
+    var tMin = Infinity, tMax = -Infinity, dMax = 0, hMin = 0, hMax = 0;
+    states.forEach(function (s) {
+      if (!s || !isFinite(s.t) || !isFinite(s.d)) return;
+      tMin = Math.min(tMin, s.t); tMax = Math.max(tMax, s.t);
+      dMax = Math.max(dMax, s.d * 1000);
+      var h = P.enthalpy(s.t, s.d);
+      hMin = Math.min(hMin, h); hMax = Math.max(hMax, h);
+    });
+    if (!isFinite(tMin)) { tMin = 0; tMax = 30; }
+    if (!isFinite(dMax)) dMax = 20;
+
+    if (view.kind === 'td') {
+      var t0 = Math.min(-10, Math.floor((tMin - 3) / 5) * 5);
+      var t1 = Math.max(45, Math.ceil((tMax + 3) / 5) * 5);
+      var d1 = Math.max(30, Math.ceil((dMax + 2) / 5) * 5);
+      return { x0: t0, x1: t1, y0: 0, y1: d1 };
+    }
+    var dd1 = Math.max(30, Math.ceil((dMax + 2) / 5) * 5);
+    var h0 = Math.min(0, Math.floor((hMin - 4) / 10) * 10);
+    var h1 = Math.max(110, Math.ceil((hMax + 6) / 10) * 10);
+    return { x0: 0, x1: dd1, y0: h0, y1: h1 };
+  }
+
+  /**
+   * 计算投影所需的一切：绘图区、坐标域、正反变换。
+   */
+  function metrics(view) {
+    var w = view.width, h = view.height;
+    var showPv = view.kind === 'hd' && view.showPvScale;
+    var pad = {
+      l: 66,
+      r: showPv ? 58 : 26,
+      t: showPv ? 56 : 30,
+      b: 50
+    };
+    var plot = { x: pad.l, y: pad.t, w: w - pad.l - pad.r, h: h - pad.t - pad.b };
+    var dom = view.domain || computeDomain(view);
+    var m = {
+      w: w, h: h, plot: plot, dom: dom, kind: view.kind, pressure: view.pressure || P.P_STD,
+      x0: dom.x0, x1: dom.x1, y0: dom.y0, y1: dom.y1
+    };
+    m.X = function (v) { return plot.x + (v - dom.x0) / (dom.x1 - dom.x0) * plot.w; };
+    m.Y = function (v) { return plot.y + (dom.y1 - v) / (dom.y1 - dom.y0) * plot.h; };
+    m.Xinv = function (px) { return dom.x0 + (px - plot.x) / plot.w * (dom.x1 - dom.x0); };
+    m.Yinv = function (py) { return dom.y1 - (py - plot.y) / plot.h * (dom.y1 - dom.y0); };
+
+    /** 状态 (t, d) → 像素 */
+    m.pt = function (t, d) {
+      if (view.kind === 'td') return [m.X(t), m.Y(d * 1000)];
+      return [m.X(d * 1000), m.Y(P.enthalpy(t, d))];
+    };
+    m.inPlot = function (x, y) {
+      return x >= plot.x - 0.5 && x <= plot.x + plot.w + 0.5 &&
+             y >= plot.y - 0.5 && y <= plot.y + plot.h + 0.5;
+    };
+    return m;
+  }
+
+  /* ------------------------------------------------------------ 曲线采样 */
+
+  /** 饱和线采样：返回 [[t,d],...] */
+  function sampleSaturation(dom, kind) {
+    var t0 = kind === 'td' ? dom.x0 : Math.max(-40, dom.y0 / 1.0 - 10);
+    var t1 = kind === 'td' ? dom.x1 : 60;
+    var out = [];
+    for (var i = 0; i <= 160; i++) {
+      var t = t0 + (t1 - t0) * i / 160;
+      var d = P.dSat(t, P.P_STD);
+      if (!isFinite(d)) continue;
+      out.push([t, d]);
+    }
+    return out;
+  }
+
+  /** 等相对湿度线采样 */
+  function sampleRh(t0, t1, rh, p) {
+    var out = [];
+    for (var i = 0; i <= 160; i++) {
+      var t = t0 + (t1 - t0) * i / 160;
+      var d = P.dFromRh(t, rh, p);
+      if (!isFinite(d)) continue;
+      out.push([t, d]);
+    }
+    return out;
+  }
+
+  /** 等温线采样：由 d=0 到饱和线 */
+  function sampleIsotherm(t, p) {
+    var ds = P.dSat(t, p);
+    var out = [];
+    for (var i = 0; i <= 40; i++) out.push([t, ds * i / 40]);
+    return out;
+  }
+
+  /* ------------------------------------------------------------ 场景构建 */
+
+  function buildScene(view) {
+    var m = metrics(view);
+    var p = view.pressure || P.P_STD;
+    var showPv = view.kind === 'hd' && !!view.showPvScale;
+    var prims = [];
+    var labels = [];
+    var plot = m.plot;
+
+    function add(o) { prims.push(o); }
+
+    /** 文本外框（用于避让计算） */
+    function boxOf(x, y, text, size, align) {
+      var w = textWidth(text, size), hgt = size * 1.15;
+      var ax = x;
+      if (align === 'right') ax = x - w;
+      else if (align === 'center') ax = x - w / 2;
+      return { x: ax - 2, y: y - size, w: w + 4, h: hgt + 2 };
+    }
+
+    function overlaps(box) {
+      for (var i = 0; i < labels.length; i++) {
+        var b = labels[i];
+        if (!(box.x + box.w < b.x || box.x > b.x + b.w ||
+              box.y + box.h < b.y || box.y > b.y + b.h)) return true;
+      }
+      return false;
+    }
+
+    function label(x, y, text, opt) {
+      opt = opt || {};
+      var size = opt.size || 10;
+      var box = boxOf(x, y, text, size, opt.align);
+      if (overlaps(box)) return false;
+      labels.push(box);
+      if (opt.halo) {
+        add({ op: 'rect', x: box.x, y: box.y, w: box.w, h: box.h, fill: 'rgba(255,255,255,0.86)' });
+      }
+      add({
+        op: 'text', x: x, y: y, text: text, size: size,
+        color: opt.color || THEME.muted, weight: opt.weight || 400,
+        align: opt.align || 'left', baseline: opt.baseline || 'alphabetic'
+      });
+      return true;
+    }
+
+    // 背景与绘图区
+    add({ op: 'rect', x: 0, y: 0, w: m.w, h: m.h, fill: THEME.bg });
+    add({ op: 'rect', x: plot.x, y: plot.y, w: plot.w, h: plot.h, fill: THEME.plotBg });
+
+    /* ---------------- 坐标网格与刻度 */
+    var xStep, yStep;
+    if (view.kind === 'td') {
+      xStep = niceStep(m.x1 - m.x0, 9);
+      yStep = niceStep(m.y1 - m.y0, 7);
+    } else {
+      xStep = niceStep(m.x1 - m.x0, 8);
+      yStep = niceStep(m.y1 - m.y0, 8);
+    }
+
+    for (var xv = Math.ceil(m.x0 / xStep) * xStep; xv <= m.x1 + 1e-9; xv += xStep) {
+      var px = m.X(xv);
+      add({ op: 'line', x1: px, y1: plot.y, x2: px, y2: plot.y + plot.h, color: THEME.grid, width: 1 });
+      add({ op: 'line', x1: px, y1: plot.y + plot.h, x2: px, y2: plot.y + plot.h + 4, color: THEME.axis, width: 1 });
+      add({
+        op: 'text', x: px, y: plot.y + plot.h + 17, text: num(xv, xStep < 1 ? 1 : 0),
+        size: 10, color: THEME.tick, align: 'center', baseline: 'alphabetic'
+      });
+    }
+    for (var yv = Math.ceil(m.y0 / yStep) * yStep; yv <= m.y1 + 1e-9; yv += yStep) {
+      var py = m.Y(yv);
+      var isStrong = view.kind === 'hd' && Math.abs(yv % (yStep * 2)) < 1e-6;
+      add({
+        op: 'line', x1: plot.x, y1: py, x2: plot.x + plot.w, y2: py,
+        color: isStrong ? THEME.gridStrong : THEME.grid, width: 1
+      });
+      add({ op: 'line', x1: plot.x - 4, y1: py, x2: plot.x, y2: py, color: THEME.axis, width: 1 });
+      add({
+        op: 'text', x: plot.x - 8, y: py + 3, text: num(yv, yStep < 1 ? 1 : 0),
+        size: 10, color: THEME.tick, align: 'right'
+      });
+    }
+
+    // 绘图区边框
+    add({ op: 'rect', x: plot.x, y: plot.y, w: plot.w, h: plot.h, stroke: THEME.border, width: 1 });
+
+    // 轴标题（纵轴旋转 90°）
+    add({
+      op: 'text', x: plot.x + plot.w, y: plot.y + plot.h + 36,
+      text: view.kind === 'td' ? '干球温度 t (℃)' : '含湿量 d (g/kg)',
+      size: 11, color: THEME.title, align: 'right', weight: 600
+    });
+    add({
+      op: 'text', x: 15, y: plot.y + plot.h / 2, rotate: -Math.PI / 2,
+      text: view.kind === 'td' ? '含湿量 d (g/kg)' : '比焓 h (kJ/kg)',
+      size: 11, color: THEME.title, align: 'center', weight: 600
+    });
+
+    /* ---------------- 水蒸气分压力标尺（仅 h–d 图） */
+    if (showPv) {
+      var bandY = plot.y - 26;
+      add({
+        op: 'line', x1: plot.x, y1: bandY, x2: plot.x + plot.w, y2: bandY,
+        color: THEME.pv, width: 1
+      });
+      add({
+        op: 'text', x: plot.x - 10, y: bandY + 4, text: 'p_v (kPa)',
+        size: 10, color: THEME.pv, align: 'right'
+      });
+      [1, 2, 3, 4, 5].forEach(function (pv) {
+        if (pv >= p) return;
+        var d = P.dFromPv(pv, p) * 1000;
+        if (d < m.x0 || d > m.x1) return;
+        var px = m.X(d);
+        add({ op: 'line', x1: px, y1: bandY - 5, x2: px, y2: bandY + 5, color: THEME.pv, width: 1 });
+        add({
+          op: 'text', x: px, y: bandY - 9, text: String(pv), size: 9,
+          color: THEME.pv, align: 'center'
+        });
+      });
+    }
+
+    /* ---------------- 曲线族 */
+    var tLo = view.kind === 'td' ? m.x0 : -10;
+    var tHi = view.kind === 'td' ? m.x1 : 50;
+
+    /** 把屏幕坐标折线裁剪后绘制 */
+    function strokeScreen(pts, color, width, dash, alpha) {
+      if (!pts || pts.length < 2) return;
+      var segs = clipPolyline(pts, plot);
+      segs.forEach(function (seg) {
+        add({
+          op: 'poly', pts: seg, color: color, width: width,
+          dash: dash || null, alpha: alpha == null ? 1 : alpha
+        });
+      });
+    }
+
+    /** 把状态序列 [t,d] 投影为屏幕折线 */
+    function toScreen(list) {
+      return list.map(function (s) { return m.pt(s[0], s[1]); });
+    }
+
+    // 等比容线（次要，画在底层）
+    if (view.showVolume) {
+      for (var vv = 0.78; vv <= 1.001; vv += 0.02) {
+        var vpts = [];
+        for (var i = 0; i <= 120; i++) {
+          var t = tLo + (tHi - tLo) * i / 120;
+          var ds = P.dSat(t, p);
+          var fv = function (dd) { return P.volume(t, dd, p) - vv; };
+          if (!(fv(0) <= 0 && fv(ds) >= 0)) continue;
+          var a = 0, b = ds;
+          for (var k = 0; k < 40; k++) {
+            var mid = (a + b) / 2;
+            if (fv(mid) < 0) a = mid; else b = mid;
+          }
+          vpts.push([t, (a + b) / 2]);
+        }
+        strokeScreen(toScreen(vpts), THEME.gridStrong, 1, [3, 3], 0.9);
+      }
+    }
+
+    // 等焓线（t–d 图中为斜线；h–d 图中与水平网格重合）
+    if (view.kind === 'td') {
+      for (var hv = 0; hv <= 160; hv += 20) {
+        var hpts = [];
+        for (var ti = 0; ti <= 120; ti++) {
+          var tt = tLo + (tHi - tLo) * ti / 120;
+          var dd = (hv - P.CP_A * tt) / (P.R0 + P.CP_V * tt);
+          if (dd < 0 || dd > P.dSat(tt, p)) continue;
+          hpts.push([tt, dd]);
+        }
+        strokeScreen(toScreen(hpts), THEME.enthalpy, 1, [5, 4], 1);
+        if (hpts.length > 4) {
+          var mid = hpts[Math.floor(hpts.length * 0.72)];
+          var mp = m.pt(mid[0], mid[1]);
+          label(mp[0] + 3, mp[1] - 4, 'h=' + hv, { size: 9, color: '#9b8ab0', halo: true });
+        }
+      }
+    }
+
+    // 等温线
+    var stepT = (m.x1 - m.x0) > 60 ? 10 : 5;
+    for (var t0 = Math.ceil(-10 / stepT) * stepT; t0 <= 55; t0 += stepT) {
+      var scr = toScreen(sampleIsotherm(t0, p));
+      strokeScreen(scr, THEME.iso, 1.1, null, 1);
+      if (t0 % 10 !== 0) continue;
+      if (view.kind === 'hd') {
+        var base = m.pt(t0, 0);
+        if (m.inPlot(base[0], base[1]) && base[0] < plot.x + plot.w - 30) {
+          label(base[0] + 4, base[1] - 5, t0 + '℃', { size: 9.5, color: '#93a4bb', halo: true });
+        }
+      } else {
+        var bx = m.X(t0);
+        if (bx > plot.x + 8 && bx < plot.x + plot.w - 8) {
+          label(bx, plot.y + 13, t0 + '℃', { size: 9.5, color: '#93a4bb', align: 'center', halo: true });
+        }
+      }
+    }
+
+    // 等相对湿度线（每 10% 一条，标注错位分布以免挤在一起）
+    [10, 20, 30, 40, 50, 60, 70, 80, 90].forEach(function (rh) {
+      var pts = toScreen(sampleRh(tLo, tHi, rh, p));
+      strokeScreen(pts, THEME.rh, 1.3, null, 0.95);
+      if (rh % 20 !== 0) return;
+      var clipped = clipPolyline(pts, plot);
+      if (!clipped.length) return;
+      var seg = clipped[clipped.length - 1];
+      var frac = 0.45 + (rh / 100) * 0.35;
+      var end = seg[Math.min(seg.length - 1, Math.floor(seg.length * frac))];
+      label(end[0] - 5, end[1] + 3, 'φ=' + rh + '%', {
+        size: 9.5, color: '#6f8fb8', align: 'right', halo: true
+      });
+    });
+
+    // 饱和线（图例中已有说明，图上不再重复标注，避免与状态点标签打架）
+    strokeScreen(toScreen(sampleSaturation(m.dom, view.kind)), THEME.sat, 2.4, null, 1);
+
+    /* ---------------- 预先为状态点标签预留位置，让过程标签主动避让 */
+    var ptLabels = [];
+    (view.points || []).forEach(function (pt) {
+      if (pt.showLabel === false) return;
+      var px = m.pt(pt.t, pt.d);
+      var txt = (pt.name || '') + '  ' + num(pt.t, 1) + '℃/' + num(pt.d * 1000, 1) + 'g/kg';
+      var cands = [
+        [px[0] + 9, px[1] - 10, 'left'],
+        [px[0] + 9, px[1] + 21, 'left'],
+        [px[0] - 9, px[1] - 10, 'right'],
+        [px[0] + 9, px[1] - 30, 'left']
+      ];
+      for (var ci = 0; ci < cands.length; ci++) {
+        var bx = boxOf(cands[ci][0], cands[ci][1], txt, 10.5, cands[ci][2]);
+        if (!overlaps(bx)) {
+          labels.push(bx);
+          ptLabels.push({ pt: pt, x: cands[ci][0], y: cands[ci][1],
+                          align: cands[ci][2], box: bx, text: txt });
+          break;
+        }
+      }
+    });
+
+    /* ---------------- 过程线 */
+    (view.processes || []).forEach(function (pr) {
+      var color = pr.color || '#2f7fd4';
+      if (pr.guide && pr.guide.length > 1) {
+        var gp = pr.guide.map(function (s) { return m.pt(s.t, s.d); });
+        var gsegs = clipPolyline(gp, plot);
+        gsegs.forEach(function (seg) {
+          add({ op: 'poly', pts: seg, color: color, width: 1.4, dash: [4, 4], alpha: 0.65 });
+        });
+      }
+      var path = (pr.path || []).map(function (s) { return m.pt(s.t, s.d); });
+      if (path.length < 2) return;
+      var segs = clipPolyline(path, plot);
+      // 箭头只在终点位于绘图区内时绘制
+      var endState = pr.path[pr.path.length - 1];
+      var endPx = m.pt(endState.t, endState.d);
+      segs.forEach(function (seg, idx) {
+        add({ op: 'poly', pts: seg, color: color, width: 2.4, alpha: 1 });
+        if (idx === segs.length - 1 && m.inPlot(endPx[0], endPx[1])) {
+          var prev = m.pt(pr.path[pr.path.length - 2].t, pr.path[pr.path.length - 2].d);
+          var ang = Math.atan2(endPx[1] - prev[1], endPx[0] - prev[0]);
+          add({
+            op: 'polygon',
+            pts: arrowHead(endPx[0], endPx[1], ang, 9),
+            fill: color
+          });
+        }
+      });
+      // 过程标签：沿过程线法向偏移，撞到别的标签就往反方向挪一次
+      if (pr.label && path.length > 1) {
+        var mx = (path[0][0] + endPx[0]) / 2, my = (path[0][1] + endPx[1]) / 2;
+        var ang2 = Math.atan2(endPx[1] - path[0][1], endPx[0] - path[0][0]);
+        var nx = -Math.sin(ang2), ny = Math.cos(ang2);
+        var gap = 15;
+        var align = (ang2 > Math.PI / 2 || ang2 < -Math.PI / 2) ? 'right' : 'left';
+        var opt = { size: 10, color: color, weight: 600, align: align, halo: true };
+        if (!label(mx + nx * gap, my + ny * gap, pr.label, opt)) {
+          label(mx - nx * gap, my - ny * gap, pr.label, opt);
+        }
+      }
+    });
+
+    /* ---------------- 关键点标记（如机器露点 ADP） */
+    (view.markers || []).forEach(function (mk) {
+      if (!isFinite(mk.t) || !isFinite(mk.d)) return;
+      var px = m.pt(mk.t, mk.d);
+      if (!m.inPlot(px[0], px[1])) return;
+      add({ op: 'circle', x: px[0], y: px[1], r: 3.2, stroke: '#1e6fd9', width: 1.5 });
+      add({
+        op: 'text', x: px[0] + 7, y: px[1] + 14, text: mk.label || 'ADP',
+        size: 9, color: '#1e6fd9', weight: 600
+      });
+    });
+
+    /* ---------------- 状态点 */
+    (view.points || []).forEach(function (pt) {
+      var px = m.pt(pt.t, pt.d);
+      add({ op: 'circle', x: px[0], y: px[1], r: pt.selected ? 7.5 : 5.5, fill: pt.color, stroke: '#fff', width: 2 });
+      if (pt.selected) {
+        add({ op: 'circle', x: px[0], y: px[1], r: 12, stroke: pt.color, width: 1.4, dash: [3, 3] });
+      }
+      var lab = null;
+      for (var li = 0; li < ptLabels.length; li++) {
+        if (ptLabels[li].pt === pt) { lab = ptLabels[li]; break; }
+      }
+      if (lab) {
+        add({ op: 'rect', x: lab.box.x, y: lab.box.y, w: lab.box.w, h: lab.box.h, fill: 'rgba(255,255,255,0.86)' });
+        add({
+          op: 'text', x: lab.x, y: lab.y, text: lab.text, size: 10.5,
+          color: '#1f2937', weight: 600, align: lab.align
+        });
+      }
+    });
+
+    /* ---------------- 十字光标 */
+    if (view.crosshair && m.inPlot(view.crosshair.x, view.crosshair.y)) {
+      var cx = view.crosshair.x, cy = view.crosshair.y;
+      add({ op: 'line', x1: plot.x, y1: cy, x2: plot.x + plot.w, y2: cy, color: THEME.cross, width: 1, dash: [4, 4], alpha: 0.8 });
+      add({ op: 'line', x1: cx, y1: plot.y, x2: cx, y2: plot.y + plot.h, color: THEME.cross, width: 1, dash: [4, 4], alpha: 0.8 });
+      add({ op: 'circle', x: cx, y: cy, r: 3.5, fill: 'none', stroke: THEME.cross, width: 1.2 });
+    }
+
+    return { w: m.w, h: m.h, plot: plot, dom: m.dom, kind: view.kind, prims: prims, metrics: null };
+  }
+
+  function arrowHead(x, y, ang, size) {
+    var a1 = ang + Math.PI * 0.82, a2 = ang - Math.PI * 0.82;
+    return [
+      [x, y],
+      [x + Math.cos(a1) * size, y + Math.sin(a1) * size],
+      [x + Math.cos(a2) * size, y + Math.sin(a2) * size]
+    ];
+  }
+
+  /* ------------------------------------------------------------ Canvas 绘制 */
+
+  function paint(ctx, scene) {
+    ctx.save();
+    ctx.clearRect(0, 0, scene.w, scene.h);
+    ctx.fillStyle = THEME.bg;
+    ctx.fillRect(0, 0, scene.w, scene.h);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    scene.prims.forEach(function (o) {
+      ctx.save();
+      if (o.alpha != null) ctx.globalAlpha = o.alpha;
+      switch (o.op) {
+        case 'rect':
+          if (o.fill) { ctx.fillStyle = o.fill; ctx.fillRect(o.x, o.y, o.w, o.h); }
+          if (o.stroke) {
+            ctx.strokeStyle = o.stroke; ctx.lineWidth = o.width || 1;
+            ctx.strokeRect(o.x + 0.5, o.y + 0.5, o.w - 1, o.h - 1);
+          }
+          break;
+        case 'line':
+          ctx.beginPath();
+          ctx.strokeStyle = o.color || '#000';
+          ctx.lineWidth = o.width || 1;
+          if (o.dash) ctx.setLineDash(o.dash);
+          ctx.moveTo(o.x1, o.y1);
+          ctx.lineTo(o.x2, o.y2);
+          ctx.stroke();
+          break;
+        case 'poly':
+          if (!o.pts || o.pts.length < 2) break;
+          ctx.beginPath();
+          ctx.strokeStyle = o.color || '#000';
+          ctx.lineWidth = o.width || 1;
+          if (o.dash) ctx.setLineDash(o.dash);
+          ctx.moveTo(o.pts[0][0], o.pts[0][1]);
+          for (var i = 1; i < o.pts.length; i++) ctx.lineTo(o.pts[i][0], o.pts[i][1]);
+          ctx.stroke();
+          break;
+        case 'polygon':
+          ctx.beginPath();
+          ctx.moveTo(o.pts[0][0], o.pts[0][1]);
+          for (var j = 1; j < o.pts.length; j++) ctx.lineTo(o.pts[j][0], o.pts[j][1]);
+          ctx.closePath();
+          ctx.fillStyle = o.fill || '#000';
+          ctx.fill();
+          break;
+        case 'circle':
+          ctx.beginPath();
+          ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+          if (o.fill && o.fill !== 'none') { ctx.fillStyle = o.fill; ctx.fill(); }
+          if (o.stroke) {
+            ctx.strokeStyle = o.stroke;
+            ctx.lineWidth = o.width || 1;
+            if (o.dash) ctx.setLineDash(o.dash);
+            ctx.stroke();
+          }
+          break;
+        case 'text':
+          ctx.fillStyle = o.color || '#000';
+          ctx.font = (o.weight || 400) + ' ' + o.size + 'px ' + FONT;
+          if (o.rotate) {
+            ctx.translate(o.x, o.y);
+            ctx.rotate(o.rotate);
+            ctx.textAlign = o.align || 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(o.text, 0, 0);
+          } else {
+            ctx.textAlign = o.align || 'left';
+            ctx.textBaseline = o.baseline || 'alphabetic';
+            ctx.fillText(o.text, o.x, o.y);
+          }
+          break;
+      }
+      ctx.restore();
+    });
+    ctx.restore();
+  }
+
+  /* ------------------------------------------------------------ 交互反算 */
+
+  /** 屏幕坐标 → 状态 {t, d} */
+  function screenToState(view, x, y) {
+    var m = metrics(view);
+    if (view.kind === 'td') {
+      var t = m.Xinv(x);
+      var d = m.Yinv(y) / 1000;
+      return { t: t, d: d };
+    }
+    var dd = m.Xinv(x) / 1000;
+    var hh = m.Yinv(y);
+    var tt = (hh - P.R0 * dd) / (P.CP_A + P.CP_V * dd);
+    return { t: tt, d: dd };
+  }
+
+  /** 在屏幕坐标中寻找最近的状态点 */
+  function pick(view, x, y, radius) {
+    var m = metrics(view);
+    radius = radius || 14;
+    var best = null, bestD = radius * radius;
+    (view.points || []).forEach(function (pt) {
+      var px = m.pt(pt.t, pt.d);
+      var dx = px[0] - x, dy = px[1] - y;
+      var dist = dx * dx + dy * dy;
+      if (dist < bestD) { bestD = dist; best = pt; }
+    });
+    return best;
+  }
+
+  return {
+    THEME: THEME,
+    metrics: metrics,
+    buildScene: buildScene,
+    paint: paint,
+    screenToState: screenToState,
+    pick: pick,
+    clipPolyline: clipPolyline,
+    computeDomain: computeDomain
+  };
+});
+
+</script>
+<script>
+/* ==== app.js ==== */
+/*!
+ * app.js — 界面与交互
+ * ---------------------------------------------------------------
+ * 数据流：
+ *   状态点(t,d) ──► 过程计算 ──► 派生状态点(t,d)
+ *   pressure 改变 ──► 全部过程重算 ──► 重绘
+ * 所有数值一律经 psychro.js 计算，界面只做展示与输入校验。
+ */
+(function () {
+  'use strict';
+
+  var P = window.Psychro;
+  var Pr = window.Processes;
+  var C = window.Chart;
+
+  var PALETTE = ['#e8563f', '#2f7fd4', '#8b5cc4', '#0f9f6e', '#c47f17', '#0f766e', '#b5326b', '#475569'];
+
+  var state = {
+    kind: 'hd',
+    pressure: 101.325,
+    points: [],
+    processes: [],
+    selected: null,       // { type:'point'|'process', id }
+    creating: false,
+    newType: 'heating',
+    crosshair: null,
+    domain: null,
+    showPv: true,
+    seq: 1,
+    proSeq: 1
+  };
+
+  var canvas, ctx, wrap;
+  var viewW = 800, viewH = 520, dpr = 1;
+  var drag = null;      // { id, moved }
+  var clickStart = null;
+  var pendingAdd = null;
+  var rafPending = false;
+
+  var dom = {};
+
+  /* ================================================================ 工具 */
+
+  function h(tag, attrs) {
+    var e = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        var v = attrs[k];
+        if (v == null) return;
+        if (k === 'class') e.className = v;
+        else if (k === 'text') e.textContent = v;
+        else if (k === 'html') e.innerHTML = v;
+        else if (k.indexOf('on') === 0) e.addEventListener(k.slice(2), v);
+        else if (k === 'value') e.value = v;
+        else if (k === 'style') e.setAttribute('style', v);
+        else e.setAttribute(k, v);
+      });
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      var kid = arguments[i];
+      if (kid == null || kid === false) continue;
+      if (Array.isArray(kid)) {
+        kid.forEach(function (k2) { if (k2 != null) e.appendChild(k2); });
+      } else if (typeof kid === 'string') {
+        e.appendChild(document.createTextNode(kid));
+      } else {
+        e.appendChild(kid);
+      }
+    }
+    return e;
+  }
+
+  function fmt(v, digits) {
+    if (v == null || !isFinite(v)) return '—';
+    var s = Math.abs(v) >= 1000 ? v.toFixed(0) : v.toFixed(digits == null ? 1 : digits);
+    return s;
+  }
+
+  function pointById(id) {
+    for (var i = 0; i < state.points.length; i++) if (state.points[i].id === id) return state.points[i];
+    return null;
+  }
+  function processById(id) {
+    for (var i = 0; i < state.processes.length; i++) if (state.processes[i].id === id) return state.processes[i];
+    return null;
+  }
+  function selectedPoint() {
+    return state.selected && state.selected.type === 'point' ? pointById(state.selected.id) : null;
+  }
+  function selectedProcess() {
+    return state.selected && state.selected.type === 'process' ? processById(state.selected.id) : null;
+  }
+  function stateOf(pt) {
+    if (!pt) return null;
+    return P.stateAt(pt.t, pt.d, state.pressure).state;
+  }
+  function nextColor() {
+    return PALETTE[(state.points.length + state.processes.length) % PALETTE.length];
+  }
+  function nextPointName() {
+    var max = 0;
+    state.points.forEach(function (p) {
+      var m = /^P(\d+)$/.exec(p.name || '');
+      if (m) max = Math.max(max, Number(m[1]));
+    });
+    return 'P' + (max + 1);
+  }
+  function setStatus(msg, kind) {
+    dom.statusMsg.textContent = msg || '';
+    dom.statusMsg.className = 'status-msg' + (kind ? ' ' + kind : '');
+  }
+
+  /** 只更新列表中某一行的摘要文字（拖拽时避免整表重建） */
+  function updatePointRow(pt) {
+    if (!dom.pointList) return;
+    var li = dom.pointList.querySelector('[data-id="' + pt.id + '"]');
+    if (!li) return;
+    var sub = li.querySelector('.sub');
+    if (!sub) return;
+    var s = stateOf(pt);
+    sub.textContent = s
+      ? fmt(pt.t, 1) + ' ℃ · ' + fmt(s.rh, 0) + '% · ' + fmt(pt.d * 1000, 2) + ' g/kg'
+      : '';
+  }
+
+  /* ================================================================ 模型 */
+
+  function addPoint(t, d, opt) {
+    opt = opt || {};
+    var r = P.stateAt(t, d, state.pressure);
+    var pt = {
+      id: 'P' + (state.seq++),
+      name: opt.name || nextPointName(),
+      color: opt.color || PALETTE[state.points.length % PALETTE.length],
+      t: r.state.t,
+      d: r.state.d,
+      derived: opt.derived || null,
+      pair: opt.pair || ['t', 'rh']
+    };
+    state.points.push(pt);
+    return pt;
+  }
+
+  function addProcess(type, fromId, params, otherId) {
+    var def = Pr.get(type);
+    var to = addPoint(0, 0.001, {
+      name: def.targetName || def.name,
+      color: PALETTE[(state.points.length + state.processes.length + 1) % PALETTE.length]
+    });
+    var pr = {
+      id: 'X' + (state.proSeq++),
+      type: type,
+      fromId: fromId,
+      otherId: otherId || null,
+      toId: to.id,
+      params: params || def.defaults(stateOf(pointById(fromId)), state.pressure),
+      result: null
+    };
+    to.derived = pr.id;
+    state.processes.push(pr);
+    return pr;
+  }
+
+  function removePointCascade(id) {
+    var doomedPoints = new Set([id]);
+    var doomedPros = new Set();
+    var guard = 0;
+    var changed = true;
+    while (changed && guard++ < 50) {
+      changed = false;
+      state.processes.forEach(function (pr) {
+        if (doomedPros.has(pr.id)) return;
+        if (doomedPoints.has(pr.fromId) || (pr.otherId && doomedPoints.has(pr.otherId))) {
+          doomedPros.add(pr.id);
+          doomedPoints.add(pr.toId);
+          changed = true;
+        }
+      });
+    }
+    state.processes = state.processes.filter(function (pr) { return !doomedPros.has(pr.id); });
+    state.points = state.points.filter(function (p) { return !doomedPoints.has(p.id); });
+    if (state.selected && ((state.selected.type === 'point' && doomedPoints.has(state.selected.id)) ||
+        (state.selected.type === 'process' && doomedPros.has(state.selected.id)))) {
+      state.selected = null;
+    }
+  }
+
+  /* ================================================================ 计算 */
+
+  function recompute() {
+    var failed = 0;
+    state.processes.forEach(function (pr) {
+      var from = pointById(pr.fromId);
+      var fromState = stateOf(from);
+      if (!fromState) {
+        pr.result = { ok: false, error: '起点状态已不存在' };
+        failed++;
+        return;
+      }
+      var otherState = pr.otherId ? stateOf(pointById(pr.otherId)) : null;
+      var res;
+      try {
+        res = Pr.get(pr.type).compute(fromState, pr.params, state.pressure, otherState);
+      } catch (err) {
+        res = { ok: false, error: '计算异常：' + err.message };
+      }
+      pr.result = res;
+      if (!res.ok) failed++;
+      var to = pointById(pr.toId);
+      if (to) {
+        if (res.ok) { to.t = res.to.t; to.d = res.to.d; }
+        to.invalid = !res.ok;
+      }
+    });
+    return failed;
+  }
+
+  /* ================================================================ 绘制 */
+
+  function currentView() {
+    return {
+      kind: state.kind,
+      width: viewW,
+      height: viewH,
+      pressure: state.pressure,
+      domain: state.domain || undefined,
+      showPvScale: state.showPv,
+      crosshair: state.crosshair,
+      points: state.points.map(function (p) {
+        return {
+          id: p.id, name: p.name, color: p.color, t: p.t, d: p.d,
+          selected: !!(state.selected && state.selected.type === 'point' && state.selected.id === p.id),
+          showLabel: true
+        };
+      }),
+      processes: state.processes.filter(function (pr) {
+        return pr.result && pr.result.ok;
+      }).map(function (pr) {
+        var def = Pr.get(pr.type);
+        return {
+          id: pr.id,
+          color: def.color,
+          label: prLabel(pr),
+          path: pr.result.path,
+          guide: pr.result.guide
+        };
+      }),
+      markers: state.processes.filter(function (pr) {
+        return pr.result && pr.result.ok && pr.result.marker;
+      }).map(function (pr) {
+        return pr.result.marker;
+      })
+    };
+  }
+
+  function prLabel(pr) {
+    var def = Pr.get(pr.type);
+    var badge = pr.result && pr.result.ok ? pr.result.badge : '';
+    return def.short + (badge ? '  ' + badge : '');
+  }
+
+  function paintNow() {
+    if (!ctx) return;
+    var scene = C.buildScene(currentView());
+    C.paint(ctx, scene);
+  }
+
+  function draw() {
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(function () {
+      rafPending = false;
+      paintNow();
+    });
+  }
+
+  function resize() {
+    if (!canvas) return;
+    var rect = wrap.getBoundingClientRect();
+    viewW = Math.max(320, Math.floor(rect.width));
+    viewH = Math.max(260, Math.floor(rect.height));
+    dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(viewW * dpr);
+    canvas.height = Math.round(viewH * dpr);
+    canvas.style.width = viewW + 'px';
+    canvas.style.height = viewH + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paintNow();
+  }
+
+  /* ================================================================ 列表 */
+
+  function renderLists() {
+    dom.pointList.innerHTML = '';
+    state.points.forEach(function (p) {
+      var s = stateOf(p);
+      var sub = s ? fmt(p.t, 1) + ' ℃ · ' + fmt(s.rh, 0) + '% · ' + fmt(p.d * 1000, 2) + ' g/kg' : '';
+      var li = h('li', {
+        class: 'item' + (p.derived ? ' derived' : '') + (p.invalid ? ' err' : '') +
+          (state.selected && state.selected.type === 'point' && state.selected.id === p.id ? ' on' : ''),
+        'data-id': p.id,
+        onclick: function () { select('point', p.id); }
+      },
+        h('span', { class: 'dot', style: 'background:' + p.color }),
+        h('div', { class: 'body' },
+          h('div', { class: 'name', text: p.name }),
+          h('div', { class: 'sub', text: p.invalid ? '过程计算失败' : sub })
+        )
+      );
+      dom.pointList.appendChild(li);
+    });
+    if (!state.points.length) {
+      dom.pointList.appendChild(h('li', { class: 'empty', style: 'padding:10px 6px;font-size:11px;color:#94a3b8', text: '暂无状态点' }));
+    }
+
+    dom.processList.innerHTML = '';
+    state.processes.forEach(function (pr) {
+      var from = pointById(pr.fromId), to = pointById(pr.toId);
+      var def = Pr.get(pr.type);
+      var ok = pr.result && pr.result.ok;
+      var li = h('li', {
+        class: 'item' + (ok ? '' : ' err') +
+          (state.selected && state.selected.type === 'process' && state.selected.id === pr.id ? ' on' : ''),
+        'data-id': pr.id,
+        onclick: function () { select('process', pr.id); }
+      },
+        h('span', { class: 'dot', style: 'background:' + def.color }),
+        h('div', { class: 'body' },
+          h('div', { class: 'name', text: def.name }),
+          h('div', { class: 'sub', text: (from ? from.name : '?') + ' → ' + (to ? to.name : '?') + (ok ? '' : ' · 计算失败') })
+        )
+      );
+      dom.processList.appendChild(li);
+    });
+    if (!state.processes.length) {
+      dom.processList.appendChild(h('li', { class: 'empty', style: 'padding:10px 6px;font-size:11px;color:#94a3b8', text: '暂无处理过程' }));
+    }
+  }
+
+  /* ================================================================ 检查器 */
+
+  function renderInspector() {
+    var box = dom.inspector;
+    box.innerHTML = '';
+
+    var pt = selectedPoint(), pr = selectedProcess();
+    if (pt) box.appendChild(pointCard(pt));
+    else if (pr) box.appendChild(processCard(pr));
+    else if (state.creating) box.appendChild(newProcessCard());
+    else box.appendChild(emptyCard());
+  }
+
+  function emptyCard() {
+    return h('div', { class: 'card' },
+      h('div', { class: 'card-body' },
+        h('div', { class: 'empty' },
+          h('b', {}, '开始使用'),
+          h('div', {}, '在图表上单击可添加状态点，'),
+          h('div', {}, '或在左侧「空气处理过程」中新建一个过程。'),
+          h('div', { style: 'margin-top:10px' },
+            h('button', { class: 'btn ghost block', onclick: loadDemo }, '载入示例工况'))
+        )
+      )
+    );
+  }
+
+  function paramTable(s) {
+    var rows = [
+      ['干球温度 t', fmt(s.t, 2), '℃'],
+      ['湿球温度 t_wb', fmt(s.twb, 2), '℃'],
+      ['露点温度 t_dp', fmt(s.tdp, 2), '℃'],
+      ['相对湿度 φ', fmt(s.rh, 1), '%'],
+      ['含湿量 d', fmt(s.d * 1000, 2), 'g/kg'],
+      ['比焓 h', fmt(s.h, 2), 'kJ/kg'],
+      ['比容 v', fmt(s.v, 4), 'm³/kg'],
+      ['水蒸气分压力', fmt(s.pv * 1000, 0), 'Pa'],
+      ['饱和含湿量 d_s', fmt(s.ds * 1000, 2), 'g/kg']
+    ];
+    var tb = h('table', { class: 'params' });
+    rows.forEach(function (r) {
+      tb.appendChild(h('tr', {},
+        h('td', { text: r[0] }),
+        h('td', {}, String(r[1]), h('span', { class: 'u', text: r[2] }))
+      ));
+    });
+    return tb;
+  }
+
+  function pointCard(pt) {
+    var s = stateOf(pt);
+    var card = h('div', { class: 'card' });
+
+    var nameInput = h('input', {
+      class: 'name', value: pt.name, 'aria-label': '状态点名称',
+      onchange: function () {
+        pt.name = this.value.trim() || pt.name;
+        renderLists(); draw();
+        setStatus('已重命名');
+      }
+    });
+
+    card.appendChild(h('div', { class: 'card-head' },
+      h('span', { class: 'chip', style: 'background:' + pt.color }),
+      nameInput,
+      h('button', {
+        class: 'icon-btn', title: '删除该状态点', onclick: function () {
+          removePointCascade(pt.id);
+          recompute(); renderAll();
+          setStatus('已删除状态点 ' + pt.name);
+        }
+      }, '✕')
+    ));
+
+    var body = h('div', { class: 'card-body' });
+
+    if (pt.derived) {
+      var pr = processById(pt.derived);
+      body.appendChild(h('div', { class: 'hint-line' },
+        '该点由过程 ', h('b', { text: pr ? Pr.get(pr.type).name : '—' }), ' 自动计算，不能直接修改。',
+        h('br'), h('span', { class: 'tag', text: '派生状态点' })
+      ));
+      if (pr) {
+        body.appendChild(h('button', {
+          class: 'btn ghost block', onclick: function () { select('process', pr.id); }
+        }, '编辑该过程'));
+      }
+    } else {
+      body.appendChild(h('div', { class: 'section-title', text: '确定状态点 · 任选两个参数' }));
+      body.appendChild(pairEditor(pt));
+      body.appendChild(h('div', { class: 'error-line', id: 'pairErr' }));
+    }
+
+    body.appendChild(h('div', { class: 'section-title', text: '全部参数' }));
+    body.appendChild(paramTable(s));
+
+    var tags = h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-top:8px' });
+    if (s.rh >= 99.95) tags.appendChild(h('span', { class: 'tag warn', text: '饱和状态' }));
+    else if (s.rh >= 90) tags.appendChild(h('span', { class: 'tag', text: '接近饱和' }));
+    tags.appendChild(h('span', { class: 'tag', text: 'B = ' + fmt(state.pressure, 3) + ' kPa' }));
+    body.appendChild(tags);
+
+    card.appendChild(body);
+    return card;
+  }
+
+  function pairEditor(pt) {
+    var A = pt.pair[0], B = pt.pair[1];
+    var s = stateOf(pt);
+    var wrapEl = h('div', { class: 'pair' });
+
+    function paramSelect(which) {
+      var sel = h('select', {
+        onchange: function () {
+          pt.pair[which] = this.value;
+          renderInspector();
+          draw();
+        }
+      });
+      P.PARAMS.forEach(function (pm) {
+        if (pm.key === pt.pair[1 - which]) return;
+        sel.appendChild(h('option', { value: pm.key, text: pm.symbol + ' ' + pm.name, selected: pm.key === pt.pair[which] ? 'selected' : null }));
+      });
+      sel.value = pt.pair[which];
+      return sel;
+    }
+
+    function paramRow(which) {
+      var key = pt.pair[which];
+      var meta = P.PARAM_MAP[key];
+      var input = h('input', {
+        type: 'number', step: 'any', value: fmt(P.paramValue(key, s), meta.digits),
+        'aria-label': meta.name,
+        onchange: applyPair
+      });
+      return h('div', { class: 'pair-row' }, paramSelect(which), input, h('span', { class: 'unit', text: meta.unit }));
+    }
+
+    function applyPair() {
+      var inputs = wrapEl.querySelectorAll('input');
+      var spec = {};
+      spec[pt.pair[0]] = Number(inputs[0].value);
+      spec[pt.pair[1]] = Number(inputs[1].value);
+      var res = P.stateFrom(spec, state.pressure);
+      var err = document.getElementById('pairErr');
+      if (!res.ok) {
+        if (err) err.textContent = res.error;
+        return;
+      }
+      pt.t = res.state.t;
+      pt.d = res.state.d;
+      recompute();
+      renderAll();
+      if (res.warning) setStatus(res.warning, 'warn');
+      else setStatus('状态点已更新');
+    }
+
+    wrapEl.appendChild(paramRow(0));
+    wrapEl.appendChild(paramRow(1));
+    return wrapEl;
+  }
+
+  function processCard(pr) {
+    var def = Pr.get(pr.type);
+    var from = pointById(pr.fromId);
+    var to = pointById(pr.toId);
+    var card = h('div', { class: 'card' });
+
+    card.appendChild(h('div', { class: 'card-head' },
+      h('span', { class: 'chip', style: 'background:' + def.color }),
+      h('span', { style: 'flex:1;font-weight:600', text: def.name }),
+      h('span', { class: 'badge', text: (from ? from.name : '?') + ' → ' + (to ? to.name : '?') }),
+      h('button', {
+        class: 'icon-btn', title: '删除该过程', onclick: function () {
+          var pid = pr.id;
+          state.processes = state.processes.filter(function (x) { return x.id !== pid; });
+          state.points = state.points.filter(function (p) { return p.derived !== pid; });
+          state.selected = null;
+          recompute(); renderAll();
+          setStatus('已删除过程');
+        }
+      }, '✕')
+    ));
+
+    var body = h('div', { class: 'card-body' });
+    body.appendChild(h('div', { class: 'hint-line', text: def.desc }));
+
+    var fields = h('div');
+    if (pr.type === 'mix') {
+      var sel = h('select', {
+        onchange: function () {
+          pr.otherId = this.value;
+          recompute(); renderAll();
+        }
+      });
+      state.points.forEach(function (p) {
+        if (p.id === pr.fromId) return;
+        sel.appendChild(h('option', { value: p.id, text: p.id + ' ' + p.name }));
+      });
+      if (pr.otherId) sel.value = pr.otherId;
+      fields.appendChild(h('div', { class: 'field' },
+        h('label', { text: '第二股空气（回风）' }),
+        h('div', { class: 'ctl' }, sel)
+      ));
+    }
+
+    def.fields.forEach(function (f) {
+      var input = h('input', {
+        type: 'number', step: 'any', value: pr.params[f.key],
+        'aria-label': f.label,
+        oninput: function () {
+          var v = Number(this.value);
+          if (!isFinite(v)) return;
+          pr.params[f.key] = v;
+          recompute();
+          refreshResults();
+          renderLists();
+          draw();
+        }
+      });
+      fields.appendChild(h('div', { class: 'field' },
+        h('label', { text: f.label }),
+        h('div', { class: 'ctl' }, input, h('span', { class: 'unit', text: f.unit }))
+      ));
+    });
+    body.appendChild(fields);
+
+    var results = h('div', { class: 'results' });
+    body.appendChild(results);
+
+    function refreshResults() {
+      results.innerHTML = '';
+      if (!pr.result || !pr.result.ok) {
+        results.appendChild(h('div', { class: 'error-line', text: pr.result ? pr.result.error : '尚未计算' }));
+        return;
+      }
+      pr.result.metrics.forEach(function (m) {
+        var val = String(m.value);
+        var node = h('span', {},
+          h('b', {}, val, h('span', { class: 'u', text: m.unit || '' })));
+        if (m.delta != null) {
+          var d = Number(m.delta);
+          node.appendChild(h('span', {
+            class: 'delta ' + (d > 0 ? 'up' : 'down'),
+            text: (d > 0 ? '+' : '') + d
+          }));
+        }
+        results.appendChild(h('div', { class: 'result-row' },
+          h('span', { text: m.label }), node));
+      });
+    }
+    refreshResults();
+
+    card.appendChild(body);
+    return card;
+  }
+
+  function newProcessCard() {
+    var card = h('div', { class: 'card' });
+    card.appendChild(h('div', { class: 'card-head' },
+      h('span', { style: 'flex:1;font-weight:600', text: '新建空气处理过程' }),
+      h('button', {
+        class: 'icon-btn', title: '取消', onclick: function () {
+          state.creating = false; renderInspector();
+        }
+      }, '✕')
+    ));
+    var body = h('div', { class: 'card-body' });
+
+    if (!state.points.length) {
+      body.appendChild(h('div', { class: 'empty', text: '请先在图表上添加至少一个状态点' }));
+      card.appendChild(body);
+      return card;
+    }
+
+    var typeSel = h('select', {
+      onchange: function () { state.newType = this.value; renderInspector(); }
+    });
+    Pr.list().forEach(function (t) {
+      typeSel.appendChild(h('option', { value: t.key, text: t.name, selected: t.key === state.newType ? 'selected' : null }));
+    });
+    typeSel.value = state.newType;
+
+    body.appendChild(h('div', { class: 'field' },
+      h('label', { text: '过程类型' }), h('div', { class: 'ctl' }, typeSel)));
+
+    var def = Pr.get(state.newType);
+
+    var fromSel = h('select', {}, );
+    state.points.forEach(function (p) {
+      fromSel.appendChild(h('option', { value: p.id, text: p.id + ' ' + p.name }));
+    });
+    body.appendChild(h('div', { class: 'field' },
+      h('label', { text: '起点状态' }), h('div', { class: 'ctl' }, fromSel)));
+
+    var otherSel = null;
+    if (state.newType === 'mix') {
+      otherSel = h('select');
+      state.points.forEach(function (p) {
+        otherSel.appendChild(h('option', { value: p.id, text: p.id + ' ' + p.name }));
+      });
+      if (state.points.length > 1) otherSel.value = state.points[1].id;
+      body.appendChild(h('div', { class: 'field' },
+        h('label', { text: '第二股空气' }), h('div', { class: 'ctl' }, otherSel)));
+    }
+
+    var defs = def.defaults(stateOf(pointById(fromSel.value)), state.pressure);
+    var inputs = {};
+    def.fields.forEach(function (f) {
+      var inp = h('input', { type: 'number', step: 'any', value: defs[f.key] });
+      inputs[f.key] = inp;
+      body.appendChild(h('div', { class: 'field' },
+        h('label', { text: f.label }),
+        h('div', { class: 'ctl' }, inp, h('span', { class: 'unit', text: f.unit }))
+      ));
+    });
+
+    fromSel.addEventListener('change', function () {
+      var d2 = def.defaults(stateOf(pointById(fromSel.value)), state.pressure);
+      Object.keys(inputs).forEach(function (k) { inputs[k].value = d2[k]; });
+    });
+
+    body.appendChild(h('button', {
+      class: 'btn primary block',
+      onclick: function () {
+        var params = {};
+        Object.keys(inputs).forEach(function (k) { params[k] = Number(inputs[k].value); });
+        if (state.newType === 'mix' && otherSel && otherSel.value === fromSel.value) {
+          setStatus('两股空气不能是同一个状态点', 'err');
+          return;
+        }
+        var pr = addProcess(state.newType, fromSel.value, params, otherSel ? otherSel.value : null);
+        recompute();
+        state.creating = false;
+        state.selected = { type: 'process', id: pr.id };
+        renderAll();
+        setStatus('已创建过程：' + Pr.get(pr.type).name);
+      }
+    }, '创建过程'));
+
+    card.appendChild(body);
+    return card;
+  }
+
+  /* ================================================================ 交互 */
+
+  function select(type, id) {
+    state.selected = { type: type, id: id };
+    state.creating = false;
+    renderLists();
+    renderInspector();
+    draw();
+  }
+
+  function canvasPos(evt) {
+    var rect = canvas.getBoundingClientRect();
+    return { x: evt.clientX - rect.left, y: evt.clientY - rect.top };
+  }
+
+  function onDown(e) {
+    if (e.button !== 0) return;
+    var pos = canvasPos(e);
+    var view = currentView();
+    var hit = C.pick(view, pos.x, pos.y, 14);
+    clickStart = { x: pos.x, y: pos.y, moved: false };
+    if (hit) {
+      select('point', hit.id);
+      if (!hit.derived) drag = { id: hit.id };
+      canvas.style.cursor = 'grabbing';
+    }
+  }
+
+  function onMove(e) {
+    var pos = canvasPos(e);
+    var view = currentView();
+
+    if (clickStart && (Math.abs(pos.x - clickStart.x) > 3 || Math.abs(pos.y - clickStart.y) > 3)) {
+      clickStart.moved = true;
+    }
+
+    if (drag) {
+      var st = C.screenToState(view, pos.x, pos.y);
+      var pt = pointById(drag.id);
+      if (pt) {
+        var r = P.stateAt(st.t, st.d, state.pressure);
+        pt.t = r.state.t;
+        pt.d = r.state.d;
+        recompute();
+        updatePointRow(pt);          // 只刷新该行文字，避免整表重建
+        draw();
+        if (r.snapped) setStatus('已吸附到饱和线（该处为过饱和区）', 'warn');
+      }
+      return;
+    }
+
+    // 悬停在状态点上时给出可抓取的指针
+    var over = C.pick(view, pos.x, pos.y, 14);
+    canvas.style.cursor = over ? 'grab' : 'crosshair';
+
+    // 十字光标读数
+    var m = C.metrics(view);
+    if (pos.x >= m.plot.x && pos.x <= m.plot.x + m.plot.w &&
+        pos.y >= m.plot.y && pos.y <= m.plot.y + m.plot.h) {
+      var s = C.screenToState(view, pos.x, pos.y);
+      var r2 = P.stateAt(s.t, s.d, state.pressure);
+      state.crosshair = { x: pos.x, y: pos.y };
+      dom.cursorInfo.innerHTML = 't = <b>' + fmt(r2.state.t, 2) + '</b> ℃　' +
+        'd = <b>' + fmt(r2.state.d * 1000, 2) + '</b> g/kg　' +
+        'φ = <b>' + fmt(r2.state.rh, 1) + '</b> %　' +
+        'h = <b>' + fmt(r2.state.h, 2) + '</b> kJ/kg';
+      draw();
+    } else if (state.crosshair) {
+      state.crosshair = null;
+      draw();
+    }
+  }
+
+  function onUp(e) {
+    if (drag) {
+      drag = null;
+      canvas.style.cursor = 'crosshair';
+      renderInspector();
+      return;
+    }
+    if (clickStart && !clickStart.moved) {
+      var pos = canvasPos(e);
+      var view = currentView();
+      var m = C.metrics(view);
+      if (pos.x > m.plot.x && pos.x < m.plot.x + m.plot.w &&
+          pos.y > m.plot.y && pos.y < m.plot.y + m.plot.h) {
+        // 延迟落点：若随后发生双击（复位视图），则取消本次添加
+        if (pendingAdd) clearTimeout(pendingAdd);
+        pendingAdd = setTimeout(function () {
+          pendingAdd = null;
+          var st = C.screenToState(currentView(), pos.x, pos.y);
+          var r = P.stateAt(st.t, st.d, state.pressure);
+          var pt = addPoint(r.state.t, r.state.d, {});
+          recompute();
+          state.selected = { type: 'point', id: pt.id };
+          renderAll();
+          if (r.snapped) setStatus('该位置在过饱和区，已吸附到饱和线', 'warn');
+          else setStatus('已添加状态点 ' + pt.name);
+        }, 240);
+      }
+    }
+    clickStart = null;
+  }
+
+  function onWheel(e) {
+    e.preventDefault();
+    var pos = canvasPos(e);
+    var view = currentView();
+    var m = C.metrics(view);
+    if (pos.x < m.plot.x || pos.x > m.plot.x + m.plot.w) return;
+    var factor = e.deltaY < 0 ? 0.86 : 1.16;
+    var cx = m.Xinv(pos.x), cy = m.Yinv(pos.y);
+    var dom = state.domain || m.dom;
+    // 以当前实际显示域为基准缩放
+    var nx0 = cx - (cx - dom.x0) * factor;
+    var nx1 = cx + (dom.x1 - cx) * factor;
+    var ny0 = cy - (cy - dom.y0) * factor;
+    var ny1 = cy + (dom.y1 - cy) * factor;
+    if (nx1 - nx0 < 5 || ny1 - ny0 < 5) return;
+    state.domain = { x0: nx0, x1: nx1, y0: ny0, y1: ny1 };
+    draw();
+  }
+
+  function onDblClick() {
+    if (pendingAdd) { clearTimeout(pendingAdd); pendingAdd = null; }
+    state.domain = null;
+    draw();
+    setStatus('已恢复自动视图');
+  }
+
+  function onExport() {
+    paintNow();
+    var url = canvas.toDataURL('image/png');
+    var d = new Date();
+    var stamp = d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) +
+      '-' + ('0' + d.getHours()).slice(-2) + ('0' + d.getMinutes()).slice(-2);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = '焓湿图-' + (state.kind === 'hd' ? 'h-d' : 't-d') + '-' + stamp + '.png';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setStatus('图表已导出为 PNG');
+  }
+
+  /* ================================================================ 整体渲染 */
+
+  function renderAll() {
+    renderLists();
+    try {
+      renderInspector();
+    } catch (err) {
+      showFatal('检查器渲染失败：' + err.message);
+      throw err;
+    }
+    draw();
+    var failed = state.processes.filter(function (pr) { return !pr.result || !pr.result.ok; }).length;
+    if (failed) setStatus(failed + ' 个过程计算失败，请检查参数', 'err');
+  }
+
+  /* ================================================================ 示例 */
+
+  function loadDemo() {
+    state.points = [];
+    state.processes = [];
+    state.selected = null;
+    state.domain = null;
+    state.creating = false;
+    state.seq = 1;
+    state.proSeq = 1;
+
+    var p1 = addPoint(35, P.dFromRh(35, 60, state.pressure), { name: '夏季室外', color: PALETTE[0] });
+    var p2 = addPoint(26, P.dFromRh(26, 55, state.pressure), { name: '室内设计', color: PALETTE[1] });
+    p2.pair = ['t', 'rh'];
+
+    var mix = addProcess('mix', p1.id, { ratio: 30 }, p2.id);
+    var mixed = pointById(mix.toId);
+    mixed.name = '混合点';
+
+    var cool = addProcess('coolDehumid', mix.toId, { t2: 16, bf: 0.15, airflow: 1200 });
+    pointById(cool.toId).name = '送风';
+
+    recompute();
+    state.selected = { type: 'point', id: mixed.id };
+    renderAll();
+    setStatus('已载入示例：新风 + 回风混合 → 表冷器冷却除湿 → 送风');
+  }
+
+  function clearAll() {
+    state.points = [];
+    state.processes = [];
+    state.selected = null;
+    state.creating = false;
+    state.domain = null;
+    state.seq = 1;
+    state.proSeq = 1;
+    renderAll();
+    setStatus('已清空');
+  }
+
+  /* ================================================================ 启动 */
+
+  function showFatal(msg) {
+    var b = document.getElementById('fatalBanner');
+    if (!b) {
+      b = document.createElement('div');
+      b.id = 'fatalBanner';
+      b.style.cssText = 'position:fixed;left:0;right:0;bottom:0;background:#b91c1c;color:#fff;' +
+        'padding:8px 12px;font:12px/1.5 Consolas,monospace;z-index:9999;white-space:pre-wrap';
+      document.body.appendChild(b);
+    }
+    b.textContent = 'JavaScript 错误：' + msg;
+  }
+
+  window.addEventListener('error', function (e) {
+    var msg = String((e && e.message) || '');
+    // ResizeObserver 的循环通知告警不影响功能，忽略
+    if (/ResizeObserver loop/i.test(msg)) return;
+    showFatal(msg + '  @' + String((e && e.filename) || '').split('/').pop() + ':' + ((e && e.lineno) || 0));
+  });
+
+  function init() {
+    canvas = document.getElementById('canvas');
+    wrap = canvas.parentElement;
+    ctx = canvas.getContext('2d');
+
+    dom.pointList = document.getElementById('pointList');
+    dom.processList = document.getElementById('processList');
+    dom.inspector = document.getElementById('inspector');
+    dom.cursorInfo = document.getElementById('cursorInfo');
+    dom.statusMsg = document.getElementById('statusMsg');
+
+    // 坐标系切换
+    document.querySelectorAll('#kindSwitch button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('#kindSwitch button').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+        state.kind = b.dataset.kind;
+        state.domain = null;
+        try { history.replaceState(null, '', '#' + state.kind); } catch (e) { /* file:// 下忽略 */ }
+        draw();
+      });
+    });
+
+    // 支持 #td / #hd 直接打开指定坐标系
+    var hashKind = (location.hash || '').replace('#', '');
+    if (hashKind === 'td' || hashKind === 'hd') {
+      state.kind = hashKind;
+      document.querySelectorAll('#kindSwitch button').forEach(function (x) {
+        x.classList.toggle('on', x.dataset.kind === hashKind);
+      });
+    }
+
+    // 大气压力
+    document.getElementById('pressure').addEventListener('change', function () {
+      var v = Number(this.value);
+      if (!isFinite(v) || v < 60 || v > 110) {
+        setStatus('大气压力应在 60–110 kPa 之间', 'err');
+        this.value = state.pressure;
+        return;
+      }
+      state.pressure = v;
+      recompute();
+      renderAll();
+      setStatus('已按 ' + fmt(v, 3) + ' kPa 重新计算');
+    });
+
+    document.getElementById('btnPng').addEventListener('click', onExport);
+    document.getElementById('btnDemo').addEventListener('click', loadDemo);
+    document.getElementById('btnClear').addEventListener('click', clearAll);
+
+    document.getElementById('addPoint').addEventListener('click', function () {
+      var view = currentView();
+      var m = C.metrics(view);
+      var s = C.screenToState(view, m.plot.x + m.plot.w * 0.5, m.plot.y + m.plot.h * 0.5);
+      var r = P.stateAt(s.t, s.d, state.pressure);
+      var pt = addPoint(r.state.t, r.state.d, {});
+      state.selected = { type: 'point', id: pt.id };
+      renderAll();
+      setStatus('已在视图中心添加状态点 ' + pt.name);
+    });
+
+    document.getElementById('addProcess').addEventListener('click', function () {
+      state.creating = true;
+      state.selected = null;
+      renderInspector();
+    });
+
+    canvas.addEventListener('mousedown', onDown);
+    canvas.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    canvas.addEventListener('dblclick', onDblClick);
+
+    document.addEventListener('keydown', function (e) {
+      var tag = (e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (state.selected) {
+          e.preventDefault();
+          if (state.selected.type === 'point') removePointCascade(state.selected.id);
+          else {
+            var pid = state.selected.id;
+            state.processes = state.processes.filter(function (x) { return x.id !== pid; });
+            state.points = state.points.filter(function (p) { return p.derived !== pid; });
+          }
+          state.selected = null;
+          recompute();
+          renderAll();
+          setStatus('已删除选中对象');
+        }
+      } else if (e.key === 'Escape') {
+        state.selected = null;
+        state.creating = false;
+        state.domain = null;
+        renderAll();
+      }
+    });
+
+    if (window.ResizeObserver) {
+      new ResizeObserver(resize).observe(wrap);
+    } else {
+      window.addEventListener('resize', resize);
+    }
+
+    loadDemo();
+    resize();
+  }
+
+  function boot() {
+    try {
+      init();
+    } catch (err) {
+      showFatal(err.message + '  @app.js init');
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+
+</script>
+
+<script>
+/* 资源自检：若 css/js 没有和本页面待在一起，给出可操作的提示，而不是一页白底黑字 */
+(function () {
+  function panel(html) {
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;' +
+      'background:#fff;color:#1f2937;padding:64px 24px;text-align:center;' +
+      'font:15px/1.9 "Microsoft YaHei","Segoe UI",system-ui,sans-serif;';
+    d.innerHTML = html;
+    document.body.appendChild(d);
+  }
+  window.addEventListener('load', function () {
+    var noCss = !document.styleSheets.length;
+    var noJs = !(window.Psychro && window.Processes && window.Chart);
+    if (!noCss && !noJs) return;
+    panel(
+      '<div style="font-size:20px;font-weight:700;margin-bottom:14px">页面资源没有加载进来</div>' +
+      '<div style="color:#475569;max-width:640px;margin:0 auto">' +
+      '现在只打开了 <b>index.html</b> 这一个文件，同目录下的 <b>css/</b> 与 <b>js/</b> 文件夹没有一起加载。<br>' +
+      '常见原因是没有解压，直接在压缩包里双击了网页文件。' +
+      '</div>' +
+      '<div style="margin:26px auto 0;max-width:640px;text-align:left;background:#f5f8fd;' +
+      'border:1px solid #dbe3ee;border-radius:10px;padding:16px 20px;color:#334155">' +
+      '<b>解决办法（任选其一）</b><br>' +
+      '1. 右键压缩包 →「全部解压缩」，再双击解压后文件夹里的 index.html；<br>' +
+      '2. 或者直接打开包里的 <b>standalone.html</b>（单文件版，解压与否都能用）。' +
+      '</div>');
+  });
+})();
+</script>
+</body>
+</html>
